@@ -1,3 +1,19 @@
+import {
+ createUserWithEmailAndPassword,
+ deleteUser,
+ EmailAuthProvider,
+ onAuthStateChanged,
+ reauthenticateWithCredential,
+ sendPasswordResetEmail,
+ signInWithEmailAndPassword,
+ signOut,
+ updateEmail,
+ updatePassword,
+ updateProfile
+} from 'firebase/auth';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from './src/firebase.js';
+
 (function(){
  function fatal(msg){const a=document.getElementById('app');if(!a||a.dataset.fatal)return;a.dataset.fatal='1';document.body.classList.remove('authed');
   a.innerHTML='<div style="max-width:520px;margin:10vh auto;padding:24px;font-family:system-ui,sans-serif;color:#14221a"><h1 style="font-size:24px;margin:0 0 8px">A app não conseguiu abrir</h1><p style="color:#617268;margin:0 0 16px">Houve um erro ao arrancar. Os teus dados guardados neste browser não foram apagados.</p><pre style="white-space:pre-wrap;background:#e8f0e9;padding:12px;border-radius:12px;font-size:13px"></pre><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button id="fx-r" style="padding:12px 18px;border:0;border-radius:999px;background:#2a6b49;color:#fff;font:inherit;cursor:pointer">Tentar de novo</button><button id="fx-d" style="padding:12px 18px;border:0;border-radius:999px;background:#d8efe0;color:#2a6b49;font:inherit;cursor:pointer">Descarregar cópia dos dados</button><button id="fx-x" style="padding:12px 18px;border:0;border-radius:999px;background:#fbeccf;color:#a85f0e;font:inherit;cursor:pointer">Repor dados deste browser</button></div></div>';
@@ -35,18 +51,13 @@ function authScreen(){
  return `<div class="auth-shell"><div class="auth-art" aria-hidden="true"><svg class="deco a1" viewBox="0 0 100 100">${SVG.monstera}</svg><svg class="deco a2" viewBox="0 0 100 100">${SVG.philo}</svg><svg class="deco a3" viewBox="0 0 100 100">${SVG.alocasia}</svg><h2>O teu pequeno jardim interior, sempre cuidado.</h2><p>Acompanha a rega, a luz e a saúde de cada planta num só lugar.</p></div><div class="auth-pane"><div class="auth-card"><button class="ib auth-theme" data-a="theme-cycle" aria-label="Alternar tema claro/escuro">${ic(dark()?'sun':'moon')}</button>
  <div class="auth-brand"><div class="brand-mark">${ic('plant')}</div><div><div class="lbl auth-kicker">FloraCabinet</div><div class="auth-title">${a[1]}</div></div></div><p class="auth-subtitle">${a[2]}</p>
  <div class="auth-tabs">${Object.keys(V).map(k=>`<button class="auth-tab ${m===k?'active':''}" data-a="auth-mode" data-v="${k}">${V[k][0]}</button>`).join('')}</div>
- <div class="demo-box">Conta demo: sofia@flora.com / flora123</div>
  ${m==='login'?`<form class="auth-form" id="login-form"><label class="field"><span>E-mail</span><input id="login-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label>${pw('login-password','Palavra-passe','••••••••','current-password')}<button class="btn w auth-btn" type="submit" data-a="auth-login">${ic('ok')}Entrar</button></form>`:''}
  ${m==='signup'?`<form class="auth-form" id="signup-form"><label class="field"><span>Nome</span><input id="signup-name" type="text" placeholder="Sofia Silva" autocomplete="name" required></label><label class="field"><span>E-mail</span><input id="signup-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label>${pw('signup-password','Palavra-passe','Mín. 6 caracteres','new-password')}<button class="btn w auth-btn" type="submit" data-a="auth-signup">${ic('plant')}Criar conta</button></form>`:''}
  ${m==='recover'?`<form class="auth-form" id="recover-form"><label class="field"><span>E-mail</span><input id="recover-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label><button class="btn soft w auth-btn" type="submit" data-a="auth-recover">${ic('drop')}Enviar link de recuperação</button></form>`:''}
  <div class="auth-foot"><span>${m==='login'?'Ainda não tens conta?':'Já tens conta?'}</span><button class="inline-action" data-a="auth-mode" data-v="${m==='login'?'signup':'login'}">${m==='login'?'Criar conta':'Entrar agora'}</button></div></div></div></div>`}
 
 const ini=()=>esc((S.sessionUser&&S.sessionUser.name||'?').trim().charAt(0).toUpperCase());
-const AUTH_KEY='fc_accounts';
 const normalizeEmail=v=>String(v||'').trim().toLowerCase();
-function readAccounts(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||'[]')}catch(e){return[]}}
-function writeAccounts(r){try{localStorage.setItem(AUTH_KEY,JSON.stringify(r))}catch(e){}}
-if(!readAccounts().length)writeAccounts([{name:'Sofia Silva',email:'sofia@flora.com',password:'flora123'}]);
 
 /* ---------- datas ---------- */
 const iso=d=>{const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -103,17 +114,6 @@ const DEFSRC={alocasia:'img/alocasia-frydek.jpg',monstera:'https://commons.wikim
 const SHT={prateleira:['lay','Prateleira'],sala:['home','Sala'],varanda:['sun','Varanda'],estufa:['leaf','Estufa'],outro:['box','Outro']};
 const KI={water:'drop',fert:'flask',spray:'wind',prune:'bad',repot:'plant',leaf:'leaf',note:'bm',diag:'info'};
 const TYPES=[['water','Rega'],['fert','Fertilização'],['spray','Pulverização'],['prune','Poda'],['repot','Transplante / substrato'],['leaf','Nova folha'],['note','Nota']];
-const SYM={
- amarelas:{t:'Folhas amarelas',c:[['Excesso de rega',['Deixa o substrato secar mais antes de regar','Confirma que o vaso drena bem','Esvazia o prato após cada rega'],'over'],['Falta de luz ou de nutrientes',['Aproxima da luz indireta brilhante','Fertiliza de forma diluída na época de crescimento']]]},
- pontas:{t:'Pontas secas ou castanhas',c:[['Ar demasiado seco',['Aumenta a humidade (agrupa plantas ou usa humidificador)','Evita correntes de ar e fontes de calor']],['Água com muitos sais/calcário',['Usa água da chuva ou desmineralizada','De vez em quando, rega em abundância para lavar os sais']],['Rega insuficiente',['Rega com mais regularidade e de forma uniforme'],'under']]},
- manchas:{t:'Manchas castanhas ou pretas',c:[['Sol direto (queimadura)',['Afasta a planta do sol direto','Remove as folhas muito danificadas']],['Fungos ou bactérias',['Evita molhar as folhas','Melhora a circulação de ar','Remove as folhas afetadas e isola a planta']]]},
- murchas:{t:'Folhas descaídas ou murchas',c:[['Sede',['Verifica o substrato: se estiver seco, rega bem'],'under'],['Excesso de rega / raízes podres',['Retira do vaso e inspeciona as raízes','Corta raízes moles e muda para substrato novo'],'over']]},
- enrolam:{t:'Folhas a enrolar',c:[['Sede ou ar seco',['Rega e aumenta a humidade'],'under'],['Calor ou luz excessiva',['Muda para um local mais fresco, com luz filtrada']],['Pragas (ácaros, tripes)',['Inspeciona a página inferior das folhas','Limpa com pano húmido e sabão potássico']]]},
- pragas:{t:'Pragas visíveis (teias, insetos)',c:[['Ácaros, cochonilhas ou tripes',['Isola a planta das outras','Limpa as folhas com pano húmido e sabão potássico','Repete o tratamento a cada 5–7 dias']]]},
- mofo:{t:'Mofo ou cheiro no substrato',c:[['Substrato encharcado',['Deixa secar e reduz a rega','Raspa o mofo da superfície e melhora a drenagem'],'over']]},
- parada:{t:'Crescimento parado',c:[['Pouca luz',['Aproxima da luz indireta brilhante']],['Falta de nutrientes ou vaso apertado',['Fertiliza na época de crescimento','Verifica se precisa de transplante']]]},
- palidas:{t:'Folhas pálidas ou sem cor',c:[['Pouca luz',['Aumenta a luz indireta']],['Falta de nutrientes',['Aplica fertilizante diluído']]]}
-};
 const WC=(()=>{try{return JSON.parse(localStorage.getItem('fc_wimg')||'{}')}catch(e){return{}}})(),WQ={};
 function imgFail(el){const f=JSON.parse(el.dataset.f||'[]');if(f.length){el.dataset.f=JSON.stringify(f.slice(1));el.src=f[0]}else{el.remove();wikiImgs()}}
 function wikiImgs(){
@@ -126,10 +126,11 @@ function wikiImgs(){
 const ph=(p,c='')=>{const sp=SP[p.sp]||SP.outra,u=S.photos[p.id]||DEFSRC[p.sp];return `<div class="ph ${c}" data-w="${sp.w||''}" data-alt="${esc(p.n)}"><svg viewBox="0 0 100 100" aria-hidden="true">${SVG[sp.art]||SVG.monstera}</svg>${u?`<img src="${u}" alt="${esc(p.n)}" loading="lazy" onerror="imgFail(this)">`:''}</div>`};
 
 /* ---------- estado: sessão (global) + dados (por conta) ---------- */
-const SKEYS=['loggedIn','sessionUser','theme','authView','notifDay'];
-const DKEYS=['plants','shelves','scans','waters','streak','lastDay','avatar','photos','remind','tips'];
+const SKEYS=['theme','notifDay'];
+const DKEYS=['plants','shelves','waters','streak','lastDay','avatar','photos','remind','tips'];
+const CLOUD_KEYS=['plants','shelves','waters','streak','lastDay','remind','tips'];
 const dataKey=em=>'fc_u_'+normalizeEmail(em);
-const blank=()=>({plants:[],shelves:[{id:'s1',n:'Sala',type:'sala',d:''}],scans:[],waters:0,streak:0,lastDay:null,avatar:null,photos:{},remind:true,tips:true});
+const blank=()=>({plants:[],shelves:[{id:'s1',n:'Sala',type:'sala',d:''}],waters:0,streak:0,lastDay:null,avatar:null,photos:{},remind:true,tips:true});
 function seed(){const t=todayS(),T=n=>Date.now()-n*864e5;
  return Object.assign(blank(),{shelves:[{id:'s1',n:'Prateleira 1 – Superior',type:'prateleira',d:'Monsteras e filodendros'},{id:'s2',n:'Prateleira 2 – Central',type:'prateleira',d:'Alocasias e begónias'},{id:'s3',n:'Prateleira 3 – Inferior',type:'prateleira',d:'Propagações e musgos'}],
  plants:[{id:1,n:'Alocasia Frydek',sp:'alocasia',shelf:'s1',ml:150,freq:6,last0:addD(t,-6),note:'Substrato seco à superfície',h:[]},
@@ -149,7 +150,7 @@ function addH(p,k,t,d,ts){p.h.unshift({id:'h'+Date.now()+Math.random().toString(
 function normalize(){
  const t=todayS(),SPMAP={1:'alocasia',2:'monstera',3:'philo',4:'thai'},obj=x=>x&&typeof x==='object';
  S.shelves=(Array.isArray(S.shelves)?S.shelves:[]).filter(obj).map((s,i)=>({id:String(s.id||'s'+(i+1)),n:String(s.n||'Espaço'),type:s.type||'prateleira',d:String(s.d||'')}));
- S.photos=obj(S.photos)?S.photos:{};S.scans=Array.isArray(S.scans)?S.scans.filter(obj):[];S.plants=(Array.isArray(S.plants)?S.plants:[]).filter(obj);
+ S.photos=obj(S.photos)?S.photos:{};S.plants=(Array.isArray(S.plants)?S.plants:[]).filter(obj);
  S.waters=+S.waters||0;S.streak=+S.streak||0;S.remind=S.remind!==false;S.tips=S.tips!==false;
  const sid=v=>{if(S.shelves.some(s=>s.id===v))return v;const k=/Superior/.test(v||'')?0:/Central/.test(v||'')?1:/Base|Inferior/.test(v||'')?2:-1;return(k>=0&&S.shelves[k]?S.shelves[k]:S.shelves[0]||{}).id||''};
  const seen={};
@@ -166,9 +167,11 @@ function normalize(){
 function loadData(email){let d=null,raw=null;
  try{raw=localStorage.getItem(dataKey(email));d=JSON.parse(raw||'null')}catch(e){d=null}
  if(raw&&!(d&&typeof d==='object')){try{localStorage.setItem('fc_bak_'+Date.now(),raw)}catch(e){}d=null}
+ const hasLocalData=!!(d&&typeof d==='object');
  if(!d||typeof d!=='object')d=(!raw&&/^sofia@flora\.com$/i.test(String(email).trim()))?seed():blank();
  const b=blank();DKEYS.forEach(k=>{S[k]=d[k]!==undefined&&d[k]!==null?d[k]:b[k]});
- try{normalize()}catch(e){try{localStorage.setItem('fc_bak_'+Date.now(),JSON.stringify(d))}catch(x){}Object.assign(S,blank());normalize()}}
+ try{normalize()}catch(e){try{localStorage.setItem('fc_bak_'+Date.now(),JSON.stringify(d))}catch(x){}Object.assign(S,blank());normalize()}
+ return hasLocalData}
 try{ /* migração da versão antiga (uma única chave 'fc') */
  const old=JSON.parse(localStorage.getItem('fc')||'null');
  if(old){const em=(old.sessionUser&&old.sessionUser.email)||'sofia@flora.com';
@@ -176,11 +179,50 @@ try{ /* migração da versão antiga (uma única chave 'fc') */
   localStorage.setItem('fc_s',JSON.stringify({loggedIn:old.loggedIn,sessionUser:old.sessionUser,theme:old.theme||'auto'}));localStorage.removeItem('fc')}
 }catch(e){}
 try{const ss=JSON.parse(localStorage.getItem('fc_s')||'null');if(ss)SKEYS.forEach(k=>{if(ss[k]!==undefined)S[k]=ss[k]})}catch(e){}
-if(S.loggedIn&&S.sessionUser&&S.sessionUser.email)loadData(S.sessionUser.email);else{S.loggedIn=false;S.sessionUser=null}
-const save=()=>{try{const s={};SKEYS.forEach(k=>s[k]=S[k]);localStorage.setItem('fc_s',JSON.stringify(s));if(S.loggedIn&&S.sessionUser){const d={};DKEYS.forEach(k=>d[k]=S[k]);localStorage.setItem(dataKey(S.sessionUser.email),JSON.stringify(d))}}catch(e){toast('Sem espaço para guardar. Exporta um backup e reduz as fotos.')}};
+try{localStorage.removeItem('fc_accounts')}catch(error){console.error('Não foi possível remover contas locais antigas.',error)}
+let cloudReady=false,cloudTimer;
+const save=()=>{try{const s={};SKEYS.forEach(k=>s[k]=S[k]);localStorage.setItem('fc_s',JSON.stringify(s));if(S.loggedIn&&S.sessionUser){const d={};DKEYS.forEach(k=>d[k]=S[k]);localStorage.setItem(dataKey(S.sessionUser.email),JSON.stringify(d))}}catch(e){toast('Sem espaço para guardar. Exporta um backup e reduz as fotos.')}scheduleCloudSave()};
 const $=s=>document.querySelector(s);
 let tt;
 function toast(m,undo){const t=$('#toast');if(!t)return;_undo=undo||null;t.innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Desfazer</button>':''}`;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{t.classList.remove('on');_undo=null},undo?5500:2600)}
+function reportFirebaseError(context,error){
+ console.error(context,error);
+ const messages={
+  'auth/email-already-in-use':'Este e-mail já está associado a uma conta.',
+  'auth/invalid-email':'O endereço de e-mail não é válido.',
+  'auth/invalid-credential':'E-mail ou palavra-passe inválidos.',
+  'auth/weak-password':'A palavra-passe deve ter pelo menos 6 caracteres.',
+  'auth/too-many-requests':'Demasiadas tentativas. Tenta novamente mais tarde.',
+  'auth/network-request-failed':'Sem ligação à internet. Verifica a tua ligação.',
+  'auth/operation-not-allowed':'Ativa o fornecedor E-mail/palavra-passe na Firebase Console.',
+  'auth/requires-recent-login':'Por segurança, termina sessão e volta a entrar antes de repetir.',
+  'permission-denied':'O Firestore recusou o acesso. Confirma que publicaste as regras de segurança.'
+ };
+ toast(messages[error&&error.code]||`${context} Tenta novamente.`);
+}
+function cloudState(){
+ const state={};
+ CLOUD_KEYS.forEach(key=>state[key]=S[key]);
+ return JSON.parse(JSON.stringify(state));
+}
+function scheduleCloudSave(){
+ if(!cloudReady||!auth.currentUser||!S.loggedIn)return;
+ clearTimeout(cloudTimer);
+ cloudTimer=setTimeout(async()=>{
+  const user=auth.currentUser;
+  if(!cloudReady||!user||!S.loggedIn)return;
+  try{
+   await setDoc(doc(db,'users',user.uid),{state:cloudState(),updatedAt:serverTimestamp()});
+  }catch(error){
+   reportFirebaseError('Não foi possível sincronizar com o Firestore. Os dados continuam guardados neste dispositivo.',error);
+  }
+ },700);
+}
+function applyCloudState(data){
+ const b=blank();
+ CLOUD_KEYS.forEach(key=>{S[key]=data[key]!==undefined?data[key]:b[key]});
+ normalize();
+}
 function applyTheme(){const r=document.documentElement;if(S.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme)}
 const dark=()=>S.theme==='dark'||(S.theme==='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
 
@@ -213,7 +255,7 @@ function home(){
  const h=new Date().getHours(),tod=h<12?'am':h<19?'pm':'nt',first=esc((S.sessionUser&&S.sessionUser.name||'').split(' ')[0]||'');
  const date=new Date().toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
  const msg=!n?'Começa por adicionar a tua primeira planta.':pend.length?(pend.length==1?'Uma planta precisa':pend.length+' plantas precisam')+' da tua atenção.':'Nenhuma planta precisa de rega hoje.';
- const qa=[['water-all','drop','Regar tudo',pend.length?pend.length+' pendente'+(pend.length>1?'s':''):'Tudo em dia',''],['tab','scan','Diagnóstico','Por sintomas','scanner'],['tab','plant','Plantas',n+' no armário','plantas'],['tab','box','Armário',S.shelves.length+' espaço'+(S.shelves.length==1?'':'s'),'armario']];
+ const qa=[['water-all','drop','Regar tudo',pend.length?pend.length+' pendente'+(pend.length>1?'s':''):'Tudo em dia',''],['plant-new','plus','Nova planta','Adicionar ao armário',''],['tab','plant','Plantas',n+' no armário','plantas'],['tab','box','Armário',S.shelves.length+' espaço'+(S.shelves.length==1?'':'s'),'armario']];
  return hdr()+`<section class="hb ${tod}">${DECO}<span class="hb-art">${ic(tod==='nt'?'moon':'sun')}</span><div><div class="hb-k">${date}</div><h1>${GREET()}${first?', '+first:''}</h1><p>${msg}</p><div class="hb-chips"><span class="chip">${ic('plant')}${n} planta${n==1?'':'s'}</span><span class="chip">${ic('drop')}${pend.length?pend.length+' por regar':'Tudo regado'}</span>${over?`<span class="chip">${ic('info')}${over} atrasada${over>1?'s':''}</span>`:''}</div></div><div class="hb-ring">${ring(pct)}<span>em dia</span></div></section>
  <div class="qa">${qa.map(q=>`<button class="qt" data-a="${q[0]}"${q[4]?` data-v="${q[4]}"`:''}><span class="qi">${ic(q[1])}</span><b>${q[2]}</b><small>${q[3]}</small></button>`).join('')}</div>
  ${!n?`<div class="card empty" style="margin-top:20px"><span class="circ ct">${ic('plant')}</span><b>O teu armário está vazio</b><span>Adiciona uma planta com a espécie, o espaço e a frequência de rega.</span>${addBtn}</div>`:`<div class="cols"><div>
@@ -232,7 +274,7 @@ function cab(){
   st=late?`<span class="chip warn">${ic('info')}${late} atrasada${late>1?'s':''}</span>`:due?`<span class="chip" style="color:var(--wa)">${ic('drop')}${due} a regar hoje</span>`:ps.length?'<span class="chip">Tudo em dia</span>':'';
   return `<div class="card shelf"><div class="row"><span class="circ ct">${ic(T[0])}</span><span class="grow"><div class="name">${esc(s.n)}</div><div class="sub sm">${esc(s.d||T[1])}</div></span><button class="ib" data-a="shelf-edit" data-id="${s.id}" aria-label="Editar espaço">${ic('edit')}</button></div>
   <div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap"><span class="tag">${ps.length} planta${ps.length==1?'':'s'}</span>${st}</div>
-  ${ps.length?`<div class="sub sm" style="margin-top:12px">${nx?'Próxima rega: '+esc(nx.n)+' ('+when(nx.days).toLowerCase()+')':''}${hm!=null?`<br>Humidade (leituras manuais): ${hm}%`:''}</div><div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">${ps.map(p=>`<button data-a="open" data-id="${p.id}" aria-label="${esc(p.n)}">${ph(p,'thumb')}</button>`).join('')}</div><button class="btn ghost sm" style="margin-top:16px" data-a="filter" data-v="${s.id}">Ver plantas →</button>`:`<p class="sub sm" style="margin-top:14px">Ainda sem plantas neste espaço.</p>`}</div>`};
+  ${ps.length?`<div class="sub sm" style="margin-top:12px">${nx?'Próxima rega: '+esc(nx.n)+' ('+when(nx.days).toLowerCase()+')':''}${hm!=null?`<br>Humidade (leituras manuais): ${hm}%`:''}</div><div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">${ps.map(p=>`<button data-a="open" data-id="${p.id}" aria-label="${esc(p.n)}">${ph(p,'thumb')}</button>`).join('')}</div>`:`<p class="sub sm" style="margin-top:14px">Ainda sem plantas neste espaço.</p>`}<div class="row" style="gap:8px;margin-top:16px;flex-wrap:wrap"><button class="btn soft sm" data-a="plant-new" data-shelf="${s.id}">${ic('plus')}Adicionar planta</button>${ps.length?`<button class="btn ghost sm" data-a="filter" data-v="${s.id}">Ver plantas →</button>`:''}</div></div>`};
  return hdr()+`<div class="row sp" style="align-items:flex-end;flex-wrap:wrap"><div><h1>O teu armário</h1><p class="sub">${S.shelves.length} espaço${S.shelves.length==1?'':'s'} · ${S.plants.length} planta${S.plants.length==1?'':'s'}</p></div><button class="btn sm" data-a="shelf-new">${ic('plus')}Novo espaço</button></div><div class="shelves" style="margin-top:22px">${S.shelves.map(card).join('')||`<div class="card empty"><span class="circ ct">${ic('box')}</span><b>Sem espaços</b><span>Cria uma prateleira ou zona (Sala, Varanda, Estufa…).</span></div>`}</div>`}
 
 const filt=()=>{const q=(S.q||'').toLowerCase().trim(),f=S.f||'all';return S.plants.filter(p=>(!q||(p.n+' '+shName(p)+' '+(SP[p.sp]||SP.outra).n).toLowerCase().includes(q))&&(f==='all'||(f==='rega'?p.days<=0:f==='fav'?p.fav:p.shelf===f))).sort((a,b)=>(b.fav-a.fav)||a.n.localeCompare(b.n))};
@@ -270,20 +312,6 @@ function detail(p){
  <div class="card water"><div class="row"><span class="circ ct">${ic('drop')}</span><div class="grow"><div class="sub sm">Próxima rega</div><div class="name big" style="margin:0">${late?'Atrasada '+(-p.days)+' d':p.days===0?'Hoje':'Em '+p.days+' dias'}</div></div><button class="btn sm water" data-a="water" data-id="${p.id}">Regada</button></div><div class="bar" style="margin-top:14px"><i style="width:${prog(p)}%"></i></div><div class="sub sm" style="margin-top:8px">${esc(shName(p))} · ${mlTxt(p)} a cada ${p.freq} dias</div></div></div>
  <div class="dr"><div class="seg tabs">${[['resumo','Resumo'],['rega','Rega'],['cuidados','Cuidados'],['hist','Histórico']].map(x=>`<button data-a="ptab" data-v="${x[0]}" aria-pressed="${t===x[0]}">${x[1]}</button>`).join('')}</div><div class="tb ${S.swap?'swap':''}">${body}</div></div></div>`}
 
-function diag(){const acc={};S.sym.forEach((k,i)=>{(SYM[k]?SYM[k].c:[]).forEach((c,j)=>{const a=acc[c[0]]||(acc[c[0]]={c:c[0],steps:[],tag:c[2]||'',score:0,ord:i*10+j});a.score++;c[1].forEach(s=>{if(!a.steps.includes(s))a.steps.push(s)})})});return Object.values(acc).sort((a,b)=>b.score-a.score||a.ord-b.ord).slice(0,3)}
-function scanner(){
- const sel=S.sp&&pl(S.sp)?S.sp:(S.plants[0]&&S.plants[0].id),res=diag(),u=S.photo&&S.photo.src||'',tags=res.map(r=>r.tag);
- const out=res.length?`<div class="card" style="margin-top:16px"><div class="lbl">Causas possíveis</div><p class="sub sm" style="margin:6px 0 4px">Guia por sintomas, não uma identificação automática. Confirma observando a planta.</p>${res.map((r,i)=>`<div class="cause"><div class="row"><span class="circ ${i?'':'ct'}">${i+1}</span><div class="name">${r.c}</div></div>${'<ul class="ul">'+r.steps.map(x=>`<li>${x}</li>`).join('')+'</ul>'}</div>`).join('')}</div>
- ${S.plants.length?`<button class="btn w" data-a="diag-save" style="margin-top:2px">${ic('bm')}Guardar no histórico da planta</button>${tags.includes('over')?`<button class="btn ghost w" style="margin-top:10px" data-a="diag-freq" data-v="2">Aumentar intervalo de rega (+2 dias)</button>`:''}${tags.includes('under')?`<button class="btn ghost w" style="margin-top:10px" data-a="diag-freq" data-v="-1">Regar com mais frequência (−1 dia)</button>`:''}`:''}`
- :`<div class="card" style="margin-top:16px"><div class="lbl">Como funciona</div><ol class="steps" style="margin-top:12px"><li>Escolhe a planta e os sintomas que observas.</li><li>Vê as causas mais prováveis e os passos sugeridos.</li><li>Guarda no histórico: ficam tarefas pendentes para essa planta.</li></ol></div>`;
- return hdr('Diagnóstico')+`<h1>Diagnóstico por sintomas</h1><p class="sub">Registo fotográfico e lista guiada para perceber o que a planta precisa.</p>
- <div class="sgrid" style="margin-top:18px"><div><div class="scan"><svg viewBox="0 0 100 100" style="width:96px;height:96px;stroke:none;opacity:.8;animation:sway 5s ease-in-out infinite" aria-hidden="true">${SVG.alocasia}</svg>${u?`<img src="${u}" alt="Foto para o registo">`:''}<span class="st" style="top:16px;left:16px">${u?'Foto anexada':'Foto opcional'}</span><span class="cr-1"></span><span class="cr-2"></span><span class="cr-3"></span><span class="cr-4"></span></div>
- <div class="row" style="gap:10px;margin-top:12px"><button class="btn soft grow sm" data-a="photo" data-src="cam" data-for="scan">${ic('cam')}Tirar foto</button><button class="btn ghost grow sm" data-a="photo" data-for="scan">${ic('img')}Galeria</button><button class="ib" data-a="hist" aria-label="Histórico" style="background:var(--ch)">${ic('hist')}</button></div>
- ${S.hist?`<div class="card list" style="margin-top:16px">${S.scans.map(x=>`<div class="it">${x.img?`<span class="ph thumb"><img src="${x.img}" alt=""></span>`:`<span class="circ">${ic('bm')}</span>`}<span class="grow"><div class="name" style="font-size:16px">${esc(x.pn)}</div><div class="sub sm">${esc(x.sym.join(', '))} → ${esc(x.cause)}</div></span><span class="chip">${ago(x.ts)}</span><button class="ib sm-ib" data-a="scan-del" data-id="${x.id}" aria-label="Apagar">${ic('trash')}</button></div>`).join('')||'<div class="empty">Ainda sem diagnósticos guardados.</div>'}</div>`:''}</div>
- <div><div class="card" style="margin-top:0"><div class="lbl">1 · Planta</div>${S.plants.length?`<select id="sc-pl" class="fld" style="margin-top:10px">${S.plants.map(p=>`<option value="${p.id}" ${p.id==sel?'selected':''}>${esc(p.n)}</option>`).join('')}</select>`:`<p class="sub sm" style="margin-top:8px">Adiciona uma planta para associar o diagnóstico.</p>`}
- <div class="lbl" style="margin-top:20px">2 · Sintomas observados</div><div class="symc">${Object.keys(SYM).map(k=>`<button class="symb" data-a="sym" data-v="${k}" aria-pressed="${S.sym.includes(k)}">${SYM[k].t}</button>`).join('')}</div></div>${out}</div></div>`}
-
-const dlgBtns=(act,id)=>``;
 function perfil(){
  const u=S.sessionUser||{name:'',email:''};
  return hdr('Perfil')+`<div class="avw"><button class="avatar" data-a="avatar" aria-label="Alterar foto de perfil">${S.avatar?`<img src="${S.avatar}" alt="">`:`<span>${ini()}</span>`}<i>${ic('cam')}</i></button><div class="name big" style="margin:10px 0 0">${esc(u.name)}</div><div class="sub">${esc(u.email)}</div></div>
@@ -299,6 +327,7 @@ function perfil(){
  </div></div>`}
 
 /* ---------- janelas ---------- */
+const spOpts=(q,sel)=>{q=(q||'').toLowerCase().trim();const h=CT.map(c=>{const ks=Object.keys(SP).filter(k=>SP[k].cat===c&&(!q||SP[k].n.toLowerCase().includes(q))).sort((x,y)=>SP[x].n.localeCompare(SP[y].n));return ks.length?`<optgroup label="${c}">${ks.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${SP[k].n}</option>`).join('')}</optgroup>`:''}).join('');return h||'<option disabled>Sem resultados</option>'};
 const mw=inner=>`<div class="mwrap"><div class="mback" data-a="mx"></div><div class="msheet" role="dialog" aria-modal="true">${inner}</div></div>`;
 const mh=t=>`<div class="row sp" style="margin-bottom:6px"><div class="name big" style="margin:0">${t}</div><button class="ib" data-a="mx" aria-label="Fechar">${ic('x')}</button></div>`;
 function modalHTML(){
@@ -306,9 +335,9 @@ function modalHTML(){
  if(m.k==='dlg')return mw(`${mh(esc(m.title||'Confirmar'))}<p class="sub" style="margin:8px 0 18px">${esc(m.msg)}</p><div class="row" style="gap:10px"><button class="btn ghost grow" data-a="mx">Cancelar</button><button class="btn danger grow" data-a="dlg-ok">${esc(m.ok||'Confirmar')}</button></div>`);
  if(m.k==='plant'){const p=m.id?pl(m.id):null,sp0=p?p.sp:'monstera',d=SP[sp0];
   return mw(`${mh(p?'Editar planta':'Nova planta')}<div class="form" style="margin-top:12px">
-  <label class="field"><span>Espécie / ficha de cuidados</span><select id="f-sp" class="fld">${CT.map(c=>{const ks=Object.keys(SP).filter(k=>SP[k].cat===c).sort((x,y)=>SP[x].n.localeCompare(SP[y].n));return ks.length?`<optgroup label="${c}">${ks.map(k=>`<option value="${k}" ${k===sp0?'selected':''}>${SP[k].n}</option>`).join('')}</optgroup>`:''}).join('')}</select></label>
+  <div class="field"><span>Espécie / ficha de cuidados</span><input id="f-q" class="fld" type="search" placeholder="Procurar espécie (ex.: monstera, cacto, manjericão)…" autocomplete="off"><select id="f-sp" class="fld spl" size="5" aria-label="Espécie">${spOpts('',sp0)}</select></div>
   <label class="field"><span>Nome</span><input id="f-n" class="fld" maxlength="40" value="${esc(p?p.n:d.n)}"></label>
-  <label class="field"><span>Espaço</span><select id="f-sh" class="fld">${S.shelves.map(s=>`<option value="${s.id}" ${(p?p.shelf:S.shelves[0].id)===s.id?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
+  <label class="field"><span>Espaço</span><select id="f-sh" class="fld">${S.shelves.map(s=>`<option value="${s.id}" ${(p?p.shelf:(m.shelf||S.shelves[0].id))===s.id?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
   <div class="two"><label class="field"><span>Água por rega (ml)</span><input id="f-ml" class="fld" type="number" min="0" max="2000" value="${p?p.ml:d.ml}"></label><label class="field"><span>Frequência (dias)</span><input id="f-fr" class="fld" type="number" min="1" max="90" value="${p?p.freq:d.freq}"></label></div>
   <p class="sub sm" style="margin-top:-4px">0 ml = borrifar. A próxima rega é calculada a partir da última rega e desta frequência.</p>
   ${p?'':`<label class="field"><span>Última rega</span><input id="f-last" class="fld" type="date" max="${todayS()}" value="${todayS()}"></label>`}
@@ -337,7 +366,7 @@ function waterPlants(list,el){
  toast(list.length>1?list.length+' plantas regadas ✓':list[0].n+' regada ✓',()=>{made.forEach(([p,id])=>{p.h=p.h.filter(x=>x.id!==id);recalc(p)});S.waters=w0;S.streak=s0;S.lastDay=l0});
 }
 function savePlant(id){
- const n=$('#f-n').value.trim(),sp=$('#f-sp').value,sh=$('#f-sh').value,ml=Math.round(+$('#f-ml').value),fr=Math.round(+$('#f-fr').value),note=$('#f-note').value.trim();
+ const n=$('#f-n').value.trim(),sp=$('#f-sp').value||(S.m&&S.m.sp)||'outra',sh=$('#f-sh').value,ml=Math.round(+$('#f-ml').value),fr=Math.round(+$('#f-fr').value),note=$('#f-note').value.trim();
  if(!n){toast('Dá um nome à planta');return false}
  if(!(fr>=1&&fr<=90)){toast('A frequência deve estar entre 1 e 90 dias');return false}
  if(!(ml>=0&&ml<=2000)){toast('A água deve estar entre 0 e 2000 ml');return false}
@@ -358,20 +387,12 @@ function saveRead(pid){
  const p=pl(pid),v=i=>{const x=$(i).value.trim();return x===''?null:+x},h=v('#r-h'),t=v('#r-t'),s=v('#r-s');
  if((h!=null&&!(h>=0&&h<=100))||(s!=null&&!(s>=0&&s<=100))||(t!=null&&!(t>=-10&&t<=60))){toast('Há valores fora do intervalo');return false}
  p.hum=h;p.temp=t;p.soil=s;p.readAt=Date.now();S.m=null;toast('Leituras atualizadas ✓');return true}
-function saveDiag(){
- const p=pl(S.sp||(S.plants[0]&&S.plants[0].id)),r=diag();if(!p||!r.length){toast('Escolhe uma planta e pelo menos um sintoma');return}
- const syms=S.sym.map(k=>SYM[k].t),n=Math.min(2,r[0].steps.length);
- addH(p,'diag','Diagnóstico por sintomas',syms.join(', ')+' → '+r[0].c);
- r[0].steps.slice(0,2).forEach(t=>p.tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,5),t,done:false}));
- S.scans.unshift({id:'s'+Date.now(),pid:p.id,pn:p.n,sym:syms,cause:r[0].c,ts:Date.now(),img:S.photo&&S.photo.src||null});
- S.scans=S.scans.slice(0,20);S.scans.forEach((s,i)=>{if(i>4)delete s.img});
- S.sym=[];S.photo=null;toast('Guardado em «'+p.n+'» com '+n+' tarefa'+(n==1?'':'s'))}
 function runDlg(){
  const m=S.m;if(!m||m.k!=='dlg')return;S.m=null;
  if(m.act==='del-plant'){const i=S.plants.findIndex(p=>String(p.id)===String(m.arg));if(i>=0){delete S.photos[S.plants[i].id];S.plants.splice(i,1);S.plant=null;toast('Planta apagada')}}
  else if(m.act==='del-shelf'){S.shelves=S.shelves.filter(s=>s.id!==m.arg);toast('Espaço apagado')}
  else if(m.act==='del-hist'){const[pi,hi]=m.arg.split('|'),p=pl(pi);if(p){p.h=p.h.filter(x=>x.id!==hi);recalc(p);toast('Registo apagado')}}
- else if(m.act==='del-acc'){const em=normalizeEmail(S.sessionUser.email);writeAccounts(readAccounts().filter(x=>normalizeEmail(x.email)!==em));try{localStorage.removeItem(dataKey(em))}catch(e){}S.loggedIn=false;S.sessionUser=null;S.authView='login';_enter=true}
+ else if(m.act==='del-acc'){firebaseDeleteAccount();return}
  else if(m.act==='import'&&_imp){const b=blank();DKEYS.forEach(k=>{S[k]=_imp[k]!==undefined?_imp[k]:b[k]});normalize();_imp=null;toast('Backup importado ✓')}}
 
 /* ---------- exportação / importação ---------- */
@@ -410,9 +431,103 @@ function saveProfile(){
  if(email!==old){try{localStorage.removeItem(dataKey(old))}catch(e){}}
  S.sessionUser={name,email};toast('Perfil atualizado ✓');return true}
 
+async function firebaseStartSession(user){
+ cloudReady=false;
+ const email=normalizeEmail(user.email);
+ $('#app').textContent='A carregar os teus dados…';
+ loadData(email);
+ S.loggedIn=true;
+ S.sessionUser={name:user.displayName||email.split('@')[0],email};
+ try{
+  const snapshot=await getDoc(doc(db,'users',user.uid));
+  if(snapshot.exists())applyCloudState(snapshot.data().state||{});
+  cloudReady=true;
+ }catch(error){
+  reportFirebaseError('Não foi possível carregar os dados do Firestore. Foram mantidos os dados deste dispositivo.',error);
+ }
+ S.tab='home';S.plant=null;S.m=null;S.authView='login';_enter=true;
+ render();notifyDue();
+}
+async function firebaseLogin(){
+ const email=normalizeEmail($('#login-email').value),password=$('#login-password').value;
+ try{await signInWithEmailAndPassword(auth,email,password)}
+ catch(error){reportFirebaseError('Não foi possível iniciar sessão.',error)}
+}
+async function firebaseSignup(){
+ const name=$('#signup-name').value.trim(),email=normalizeEmail($('#signup-email').value),password=$('#signup-password').value;
+ if(!name||!/^\S+@\S+\.\S+$/.test(email)||password.length<6){toast('Preenche tudo (palavra-passe com 6+ caracteres)');return}
+ let credential;
+ try{credential=await createUserWithEmailAndPassword(auth,email,password)}
+ catch(error){reportFirebaseError('Não foi possível criar a conta.',error);return}
+ try{await updateProfile(credential.user,{displayName:name})}
+ catch(error){reportFirebaseError('A conta foi criada, mas não foi possível guardar o nome do perfil.',error);return}
+ if(auth.currentUser&&auth.currentUser.uid===credential.user.uid&&S.loggedIn){S.sessionUser.name=name;render()}
+ toast('Conta criada com sucesso');
+}
+async function firebaseRecover(){
+ const email=normalizeEmail($('#recover-email').value);
+ if(!email){toast('Indica o e-mail');return}
+ try{
+  await sendPasswordResetEmail(auth,email);
+  toast('Link de recuperação enviado para '+email);
+  S.authView='login';render();
+ }catch(error){reportFirebaseError('Não foi possível enviar o link de recuperação.',error)}
+}
+async function firebaseSavePw(){
+ const user=auth.currentUser,oldPassword=$('#pf-old').value,newPassword=$('#pf-new').value;
+ if(!user){toast('Inicia sessão novamente para alterar a palavra-passe.');return}
+ if(newPassword.length<6){toast('A nova palavra-passe precisa de 6+ caracteres');return}
+ try{
+  await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,oldPassword));
+  await updatePassword(user,newPassword);
+  $('#pf-old').value='';$('#pf-new').value='';toast('Palavra-passe alterada ✓');
+ }catch(error){reportFirebaseError('Não foi possível alterar a palavra-passe.',error)}
+}
+async function firebaseSaveProfile(){
+ const user=auth.currentUser,name=$('#pf-name').value.trim(),email=normalizeEmail($('#pf-email').value);
+ if(!user||!name||!/^\S+@\S+\.\S+$/.test(email)){toast('Nome e e-mail válidos, por favor');return}
+ const old=normalizeEmail(S.sessionUser.email);
+ try{
+  await updateProfile(user,{displayName:name});
+  if(email!==old)await updateEmail(user,email);
+  if(email!==old){
+   const data={};DKEYS.forEach(key=>data[key]=S[key]);
+   localStorage.setItem(dataKey(email),JSON.stringify(data));
+   localStorage.removeItem(dataKey(old));
+  }
+  S.sessionUser={name,email};toast('Perfil atualizado ✓');render();
+ }catch(error){reportFirebaseError('Não foi possível atualizar o perfil.',error)}
+}
+async function firebaseLogout(){
+ save();
+ try{
+  if(cloudReady&&auth.currentUser){
+   await setDoc(doc(db,'users',auth.currentUser.uid),{state:cloudState(),updatedAt:serverTimestamp()});
+  }
+  await signOut(auth);
+ }
+ catch(error){reportFirebaseError('Não foi possível terminar sessão.',error)}
+}
+async function firebaseDeleteAccount(){
+ const user=auth.currentUser,password=prompt('Confirma a tua palavra-passe para eliminar a conta.');
+ if(!user||!password){toast('Eliminação cancelada');return}
+ cloudReady=false;clearTimeout(cloudTimer);
+ try{
+  await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
+  await deleteDoc(doc(db,'users',user.uid));
+  await deleteUser(user);
+  try{localStorage.removeItem(dataKey(S.sessionUser.email))}catch(error){console.error('Não foi possível limpar os dados locais da conta.',error)}
+  toast('Conta eliminada');
+ }catch(error){
+  cloudReady=!!auth.currentUser;
+  reportFirebaseError('Não foi possível eliminar a conta.',error);
+  if(cloudReady)scheduleCloudSave();
+ }
+}
+
 /* ---------- navegação e arranque ---------- */
-const V={home,armario:cab,plantas:plants,scanner,perfil};
-const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['scanner','scan','Diagnóstico'],['perfil','user','Perfil']];
+const V={home,armario:cab,plantas:plants,perfil};
+const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['perfil','user','Perfil']];
 function confetti(){const w=document.createElement('div');w.className='confetti';const c=['#2e6b4b','#7fd9a4','#f4c95d','#6cb7ff','#ff9f80'];w.innerHTML=Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s;--x:${Math.round((Math.random()-.5)*180)}px;--r:${Math.round(Math.random()*720)}deg"></i>`).join('');document.body.appendChild(w);setTimeout(()=>w.remove(),2500)}
 function ripple(b,e){if(!b.appendChild||!b.getBoundingClientRect||e.clientX==null)return;const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)}
 function countUp(){if(!document.querySelectorAll||typeof requestAnimationFrame==='undefined')return;document.querySelectorAll('.cnt').forEach(el=>{const n=+el.dataset.n;if(!n)return;const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};el.textContent='0';requestAnimationFrame(f)})}
@@ -438,12 +553,10 @@ document.addEventListener('click',e=>{
  if(a==='eye'){const i=document.getElementById(b.dataset.t),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eyeoff':'eye');b.setAttribute('aria-label',show?'Esconder palavra-passe':'Mostrar palavra-passe');return}
  if(a==='theme-cycle'){S.theme=dark()?'light':'dark';render();return}
  if(a==='auth-mode'){S.authView=v;_enter=true;render();return}
- if(a==='auth-login'){doLogin();return}
- if(a==='auth-signup'){doSignup();return}
- if(a==='auth-recover'){const email=normalizeEmail($('#recover-email').value);if(!email){toast('Indica o e-mail');return}
-  if(!readAccounts().find(x=>normalizeEmail(x.email)===email)){toast('Nenhuma conta com este e-mail');return}
-  toast('Link de recuperação enviado para '+email+' (simulado)');S.authView='login';render();return}
- if(a==='logout'){save();S.loggedIn=false;S.sessionUser=null;S.authView='login';S.m=null;_enter=true;render();return}
+ if(a==='auth-login'){firebaseLogin();return}
+ if(a==='auth-signup'){firebaseSignup();return}
+ if(a==='auth-recover'){firebaseRecover();return}
+ if(a==='logout'){firebaseLogout();return}
  if(!S.loggedIn)return;
  if(a==='tab'){S.tab=v;S.plant=null;S.m=null;_enter=true;scrollTo(0,0)}
  else if(a==='water')waterPlants([pl(id)],b);
@@ -459,8 +572,8 @@ document.addEventListener('click',e=>{
  else if(a==='bell')S.m={k:'alerts'};
  else if(a==='mx')S.m=null;
  else if(a==='dlg-ok')runDlg();
- else if(a==='plant-new'){if(!S.shelves.length){toast('Cria primeiro um espaço para as plantas');S.m={k:'shelf'}}else S.m={k:'plant'}}
- else if(a==='plant-edit')S.m={k:'plant',id};
+ else if(a==='plant-new'){if(!S.shelves.length){toast('Cria primeiro um espaço para as plantas');S.m={k:'shelf'}}else S.m={k:'plant',shelf:b.dataset.shelf||'',sp:'monstera'}}
+ else if(a==='plant-edit')S.m={k:'plant',id,sp:(pl(id)||{}).sp};
  else if(a==='plant-save'){if(!savePlant(id))return}
  else if(a==='plant-del'){const p=pl(id);S.m={k:'dlg',title:'Apagar planta',msg:'Apagar «'+p.n+'» e todo o seu histórico? Esta ação não pode ser desfeita.',ok:'Apagar',act:'del-plant',arg:id}}
  else if(a==='shelf-new')S.m={k:'shelf'};
@@ -476,46 +589,48 @@ document.addEventListener('click',e=>{
  else if(a==='task-done'){const p=pl(pid),x=p&&p.tasks.find(y=>y.id===id);if(x){x.done=true;addH(p,'note','Tarefa concluída',x.t);toast('Tarefa concluída ✓')}}
  else if(a==='photo'){window._for=b.dataset.for;$(b.dataset.src==='cam'?'#cam':'#file').click();return}
  else if(a==='avatar'){window._for='avatar';$('#file').click();return}
- else if(a==='hist')S.hist=!S.hist;
- else if(a==='sym'){S.sym=S.sym.includes(v)?S.sym.filter(x=>x!==v):S.sym.concat(v)}
- else if(a==='diag-save')saveDiag();
- else if(a==='diag-freq'){const p=pl(S.sp||(S.plants[0]&&S.plants[0].id));if(p){p.freq=Math.max(1,Math.min(90,p.freq+(+v)));addH(p,'note','Frequência de rega ajustada','Agora a cada '+p.freq+' dias (diagnóstico)');toast('Frequência de «'+p.n+'»: a cada '+p.freq+' dias')}}
- else if(a==='scan-del')S.scans=S.scans.filter(x=>x.id!==id);
  else if(a==='theme')S.theme=v;
  else if(a==='remind'){S.remind=!S.remind;if(S.remind&&'Notification' in window){if(Notification.permission==='default')Notification.requestPermission().then(r=>{toast(r==='granted'?'Notificações do browser ativadas':'Sem permissão do browser: os alertas ficam só na app');notifyDue()});else if(Notification.permission==='denied')toast('Notificações bloqueadas no browser: os alertas ficam só na app')}}
  else if(a==='tips')S.tips=!S.tips;
- else if(a==='save-profile'){if(!saveProfile())return}
- else if(a==='save-pw'){savePw();return}
+ else if(a==='save-profile'){firebaseSaveProfile();return}
+ else if(a==='save-pw'){firebaseSavePw();return}
  else if(a==='export-json'){exportJSON();return}
  else if(a==='export-csv'){exportCSV();return}
  else if(a==='export-hist'){exportHist();return}
  else if(a==='import-pick'){impEl.click();return}
- else if(a==='delete-acc')S.m={k:'dlg',title:'Eliminar conta',msg:'Eliminar a conta e todos os dados guardados neste browser? Exporta um backup antes, se precisares.',ok:'Eliminar',act:'del-acc'};
+ else if(a==='delete-acc')S.m={k:'dlg',title:'Eliminar conta',msg:'Eliminar a conta Firebase e os dados sincronizados? Exporta um backup antes, se precisares.',ok:'Eliminar',act:'del-acc'};
  render();
 });
 document.addEventListener('submit',e=>{const f=e.target;if(!f||!f.matches('.auth-form'))return;e.preventDefault();const b=f.querySelector('button[data-a]');if(b)b.click()});
 
 function takeFile(e){
  const f=e.target.files[0];if(!f)return;const to=window._for,fr=new FileReader();
- fr.onload=()=>{shrink(fr.result,to==='avatar'?256:to==='scan'?640:900,u=>{
-  if(to==='scan'){S.photo={src:u};toast('Foto anexada ao diagnóstico')}
-  else if(to==='avatar'){S.avatar=u;toast('Foto de perfil atualizada')}
+ fr.onload=()=>{shrink(fr.result,to==='avatar'?256:900,u=>{
+  if(to==='avatar'){S.avatar=u;toast('Foto de perfil atualizada')}
   else{S.photos[+to]=u;toast('Foto guardada')}
   render()})};
  fr.readAsDataURL(f);e.target.value='';
 }
 $('#file').addEventListener('change',takeFile);
 $('#cam').addEventListener('change',takeFile);
-document.addEventListener('input',e=>{if(e.target.id==='psearch'){S.q=e.target.value;const g=$('#pgrid');if(g){g.innerHTML=gridHTML();wikiImgs()}const c=$('#pcount');if(c)c.textContent=filt().length+' de '+S.plants.length+' plantas'}});
+document.addEventListener('input',e=>{if(e.target.id==='f-q'){const s=$('#f-sp'),keep=s.value||(S.m&&S.m.sp)||'';s.innerHTML=spOpts(e.target.value,keep);if(!s.value&&s.options.length&&!s.options[0].disabled){s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}))}}
+ if(e.target.id==='psearch'){S.q=e.target.value;const g=$('#pgrid');if(g){g.innerHTML=gridHTML();wikiImgs()}const c=$('#pcount');if(c)c.textContent=filt().length+' de '+S.plants.length+' plantas'}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='sc-pl')S.sp=+t.value;
- else if(t.id==='f-sp'&&S.m&&S.m.k==='plant'&&!S.m.id){const sp=SP[t.value],n=$('#f-n');if(n&&(!n.value.trim()||Object.values(SP).some(x=>x.n===n.value)))n.value=sp.n;$('#f-ml').value=sp.ml;$('#f-fr').value=sp.freq}});
+ if(t.id==='f-sp'&&S.m&&S.m.k==='plant'){S.m.sp=t.value}
+ if(t.id==='f-sp'&&S.m&&S.m.k==='plant'&&!S.m.id){const sp=SP[t.value],n=$('#f-n');if(n&&(!n.value.trim()||Object.values(SP).some(x=>x.n===n.value)))n.value=sp.n;$('#f-ml').value=sp.ml;$('#f-fr').value=sp.freq}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.m){S.m=null;render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();notifyDue()}});
 window.addEventListener('resize',updateNav);
 window.addEventListener('load',updateNav);
 setInterval(notifyDue,30*60*1000);
 buildNav();
-render();
-notifyDue();
 window.__fcReady=true;
+onAuthStateChanged(auth,user=>{
+ if(user){
+  firebaseStartSession(user).catch(error=>reportFirebaseError('Não foi possível iniciar a sessão.',error));
+  return;
+ }
+ cloudReady=false;clearTimeout(cloudTimer);
+ S.loggedIn=false;S.sessionUser=null;S.authView='login';S.m=null;_enter=true;
+ render();
+},error=>reportFirebaseError('Não foi possível verificar a sessão Firebase.',error));

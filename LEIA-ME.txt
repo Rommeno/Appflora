@@ -10,8 +10,10 @@ Em cada planta, "Tirar foto" / "Galeria" substitui a foto pela tua.
 Firebase
 --------
 O login usa Firebase Authentication (e-mail/palavra-passe) e os dados da app
-são sincronizados com o Firestore em users/{uid}. As fotos continuam guardadas
-apenas neste dispositivo.
+são sincronizados em users/{uid} no Firestore (plantas, espaços, regas,
+histórico de cuidados, sequência, lembretes e dicas). As fotos de perfil e das
+plantas ficam apenas neste dispositivo. A configuração da app lê os valores
+VITE_FIREBASE_* de .env.local.
 
 1. Instala Node.js e executa "npm install".
 2. Na Firebase Console, confirma que o fornecedor E-mail/palavra-passe está

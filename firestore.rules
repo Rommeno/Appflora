@@ -13,32 +13,13 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['state', 'updatedAt'])
           && request.resource.data.state is map
           && request.resource.data.state.keys().hasOnly([
-            'tab',
-            'theme',
-            'ptab',
-            'remind',
-            'tips',
+            'plants',
+            'shelves',
             'waters',
             'streak',
             'lastDay',
-            'plant',
-            'fav',
-            'lights',
-            'lightPct',
-            'hum',
-            'humTarget',
-            'fan',
-            'res',
-            'profile',
-            'adding',
-            'hist',
-            'authView',
-            'profiles',
-            'shelves',
-            'rules',
-            'plants',
-            'scan',
-            'scans'
+            'remind',
+            'tips'
           ])
           && request.resource.data.updatedAt == request.time;
       }

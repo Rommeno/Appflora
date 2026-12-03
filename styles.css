@@ -203,3 +203,10 @@ input.fld[type=date]{min-height:48px}
 .aln{font:500 16px 'Space Grotesk',sans-serif;text-align:left}.aln:hover{color:var(--pr)}
 .empty .circ{margin-bottom:2px}
 .sec .lbl{background:none}
+/* seletor de espécie com pesquisa */
+select.fld.spl{background-image:none;padding:6px;height:auto;max-height:190px;overflow-y:auto;border-radius:16px}
+.spl option{padding:9px 12px;border-radius:10px;font-size:15px}
+.spl option:checked{background:var(--ct) linear-gradient(0deg,var(--ct),var(--ct));color:var(--pr);font-weight:700}
+.spl optgroup{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding-top:6px}
+.spl option{text-transform:none;letter-spacing:0;color:var(--tx);font-weight:500}
+.spl option:checked{color:var(--pr);font-weight:700}
