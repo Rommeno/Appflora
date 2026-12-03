@@ -1,0 +1,62 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The app stores one private document per authenticated user at users/{uid}.
+    match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function hasValidAppData() {
+        return request.resource.data.keys().hasAll(['state', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['state', 'updatedAt'])
+          && request.resource.data.state is map
+          && request.resource.data.state.keys().hasOnly([
+            'tab',
+            'theme',
+            'ptab',
+            'remind',
+            'tips',
+            'waters',
+            'streak',
+            'lastDay',
+            'plant',
+            'fav',
+            'lights',
+            'lightPct',
+            'hum',
+            'humTarget',
+            'fan',
+            'res',
+            'profile',
+            'adding',
+            'hist',
+            'authView',
+            'profiles',
+            'shelves',
+            'rules',
+            'plants',
+            'scan',
+            'scans'
+          ])
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // The owner may read their document, but cannot list user documents.
+      allow get: if isOwner();
+      allow list: if false;
+
+      // The app creates and updates only its state and server-generated timestamp.
+      allow create, update: if isOwner() && hasValidAppData();
+
+      // Account deletion removes this user's Firestore document.
+      allow delete: if isOwner();
+    }
+
+    // No other collections or documents are accessible unless explicitly allowed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

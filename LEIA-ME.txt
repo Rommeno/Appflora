@@ -6,3 +6,20 @@ Fotos locais (JPG) com estes nomes exatos, nesta pasta:
 Monstera deliciosa e Philodendron melanochrysum usam fotos da Wikimedia Commons (precisam de internet).
 Se uma foto falhar, a app mostra uma ilustração da folha.
 Em cada planta, "Tirar foto" / "Galeria" substitui a foto pela tua.
+
+Firebase
+--------
+O login usa Firebase Authentication (e-mail/palavra-passe) e os dados da app
+são sincronizados com o Firestore em users/{uid}. As fotos continuam guardadas
+apenas neste dispositivo.
+
+1. Instala Node.js e executa "npm install".
+2. Na Firebase Console, confirma que o fornecedor E-mail/palavra-passe está
+   ativo em Authentication e que a base de dados Firestore foi criada.
+3. Publica as regras de acesso com:
+   npx firebase-tools login
+   npx firebase-tools deploy --only firestore:rules
+4. Inicia a app com "npm run dev".
+
+A configuração local está em .env.local e não deve ser partilhada. Para outro
+ambiente, copia .env.example para .env.local e preenche os valores Web do Firebase.
