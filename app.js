@@ -2,8 +2,11 @@ import {
  createUserWithEmailAndPassword,
  deleteUser,
  EmailAuthProvider,
+ GoogleAuthProvider,
  onAuthStateChanged,
  reauthenticateWithCredential,
+ reauthenticateWithPopup,
+ signInWithPopup,
  sendPasswordResetEmail,
  signInWithEmailAndPassword,
  signOut,
@@ -54,6 +57,7 @@ function authScreen(){
  ${m==='login'?`<form class="auth-form" id="login-form"><label class="field"><span>E-mail</span><input id="login-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label>${pw('login-password','Palavra-passe','••••••••','current-password')}<button class="btn w auth-btn" type="submit" data-a="auth-login">${ic('ok')}Entrar</button></form>`:''}
  ${m==='signup'?`<form class="auth-form" id="signup-form"><label class="field"><span>Nome</span><input id="signup-name" type="text" placeholder="Sofia Silva" autocomplete="name" required></label><label class="field"><span>E-mail</span><input id="signup-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label>${pw('signup-password','Palavra-passe','Mín. 6 caracteres','new-password')}<button class="btn w auth-btn" type="submit" data-a="auth-signup">${ic('plant')}Criar conta</button></form>`:''}
  ${m==='recover'?`<form class="auth-form" id="recover-form"><label class="field"><span>E-mail</span><input id="recover-email" type="email" placeholder="nome@email.com" autocomplete="email" required></label><button class="btn soft w auth-btn" type="submit" data-a="auth-recover">${ic('drop')}Enviar link de recuperação</button></form>`:''}
+ ${m!=='recover'?`<div class="auth-or"><span>ou</span></div><button class="btn ghost w auth-google" type="button" data-a="auth-google"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:#4285F4;stroke:none" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 01-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path style="fill:#34A853;stroke:none" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0012 23z"/><path style="fill:#FBBC05;stroke:none" d="M5.8 14.2a6.6 6.6 0 010-4.4V7H2.1a11 11 0 000 10z"/><path style="fill:#EA4335;stroke:none" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 002.1 7l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>${m==='signup'?'Criar conta com Google':'Continuar com Google'}</button>`:''}
  <div class="auth-foot"><span>${m==='login'?'Ainda não tens conta?':'Já tens conta?'}</span><button class="inline-action" data-a="auth-mode" data-v="${m==='login'?'signup':'login'}">${m==='login'?'Criar conta':'Entrar agora'}</button></div></div></div></div>`}
 
 const ini=()=>esc((S.sessionUser&&S.sessionUser.name||'?').trim().charAt(0).toUpperCase());
@@ -196,6 +200,10 @@ function reportFirebaseError(context,error){
   'auth/too-many-requests':'Demasiadas tentativas. Tenta novamente mais tarde.',
   'auth/network-request-failed':'Sem ligação à internet. Verifica a tua ligação.',
   'auth/operation-not-allowed':'Ativa o fornecedor E-mail/palavra-passe na Firebase Console.',
+  'auth/popup-blocked':'O browser bloqueou a janela da Google. Permite pop-ups para este site e tenta de novo.',
+  'auth/unauthorized-domain':'Este domínio não está autorizado na Firebase Console (Authentication → Domínios autorizados).',
+  'auth/account-exists-with-different-credential':'Já existe uma conta com este e-mail. Entra com e-mail e palavra-passe.',
+  'auth/user-mismatch':'Escolhe a mesma conta Google com que entraste.',
   'auth/requires-recent-login':'Por segurança, termina sessão e volta a entrar antes de repetir.',
   'permission-denied':'O Firestore recusou o acesso. Confirma que publicaste as regras de segurança.'
  };
@@ -465,6 +473,17 @@ async function firebaseSignup(){
  if(auth.currentUser&&auth.currentUser.uid===credential.user.uid&&S.loggedIn){S.sessionUser.name=name;render()}
  toast('Conta criada com sucesso');
 }
+const googleProvider=new GoogleAuthProvider();
+googleProvider.setCustomParameters({prompt:'select_account'});
+const isGoogleOnly=user=>!!user&&user.providerData.some(p=>p.providerId==='google.com')&&!user.providerData.some(p=>p.providerId==='password');
+async function firebaseGoogle(){
+ // O onAuthStateChanged trata do resto: carrega os dados do Firestore e abre a app.
+ try{await signInWithPopup(auth,googleProvider)}
+ catch(error){
+  if(error&&(error.code==='auth/popup-closed-by-user'||error.code==='auth/cancelled-popup-request'))return;
+  reportFirebaseError('Não foi possível entrar com a Google.',error);
+ }
+}
 async function firebaseRecover(){
  const email=normalizeEmail($('#recover-email').value);
  if(!email){toast('Indica o e-mail');return}
@@ -477,6 +496,7 @@ async function firebaseRecover(){
 async function firebaseSavePw(){
  const user=auth.currentUser,oldPassword=$('#pf-old').value,newPassword=$('#pf-new').value;
  if(!user){toast('Inicia sessão novamente para alterar a palavra-passe.');return}
+ if(isGoogleOnly(user)){toast('Entraste com a Google: a palavra-passe é gerida na tua conta Google.');return}
  if(newPassword.length<6){toast('A nova palavra-passe precisa de 6+ caracteres');return}
  try{
   await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,oldPassword));
@@ -510,11 +530,13 @@ async function firebaseLogout(){
  catch(error){reportFirebaseError('Não foi possível terminar sessão.',error)}
 }
 async function firebaseDeleteAccount(){
- const user=auth.currentUser,password=prompt('Confirma a tua palavra-passe para eliminar a conta.');
- if(!user||!password){toast('Eliminação cancelada');return}
+ const user=auth.currentUser,google=isGoogleOnly(user);
+ const password=google?null:prompt('Confirma a tua palavra-passe para eliminar a conta.');
+ if(!user||(!google&&!password)){toast('Eliminação cancelada');return}
  cloudReady=false;clearTimeout(cloudTimer);
  try{
-  await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
+  if(google)await reauthenticateWithPopup(user,googleProvider);
+  else await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
   await deleteDoc(doc(db,'users',user.uid));
   await deleteUser(user);
   try{localStorage.removeItem(dataKey(S.sessionUser.email))}catch(error){console.error('Não foi possível limpar os dados locais da conta.',error)}
@@ -556,6 +578,7 @@ document.addEventListener('click',e=>{
  if(a==='auth-mode'){S.authView=v;_enter=true;render();return}
  if(a==='auth-login'){firebaseLogin();return}
  if(a==='auth-signup'){firebaseSignup();return}
+ if(a==='auth-google'){firebaseGoogle();return}
  if(a==='auth-recover'){firebaseRecover();return}
  if(a==='logout'){firebaseLogout();return}
  if(!S.loggedIn)return;

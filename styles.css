@@ -133,6 +133,8 @@ button:hover>.ph img,.pc:hover .ph img{transform:scale(1.06)}
 .auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px;background:var(--ch);padding:5px;border-radius:16px}
 .auth-tab{padding:9px 6px;border-radius:12px;font-size:12px;font-weight:700;color:var(--mu);text-align:center;transition:background-color .2s}.auth-tab.active{background:var(--sf);color:var(--pr);box-shadow:var(--sh)}
 .auth-form{display:grid;gap:14px}.auth-btn{margin-top:4px}
+.auth-or{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--mu);font-size:13px}.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--ln)}
+.auth-google{background:var(--sf);color:var(--tx);box-shadow:inset 0 0 0 1px var(--ln)}.auth-google svg{font-size:19px}
 .auth-foot{display:flex;justify-content:center;gap:8px;margin-top:18px;color:var(--mu);font-size:14px}.inline-action{color:var(--pr);font-weight:700}
 body:not(.authed) nav{display:none}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 20px),520px);background:color-mix(in srgb,var(--sf) 90%,transparent);backdrop-filter:blur(18px);border-radius:28px;padding:6px;z-index:20;box-shadow:var(--shh)}
