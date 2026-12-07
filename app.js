@@ -28,7 +28,7 @@ import { auth, db } from './src/firebase.js';
  }
  window.addEventListener('error',e=>{if(!window.__fcReady)fatal((e.message||'Erro')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))});
 })();
-const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z'};
+const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cl:'M15 6l-6 6 6 6',cr:'M9 6l6 6-6 6'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const SVG={
@@ -548,9 +548,53 @@ async function firebaseDeleteAccount(){
  }
 }
 
+/* ---------- calendário de rega ---------- */
+// Dias de rega de um mês: regas feitas (histórico) e regas previstas (última rega + frequência).
+function waterDays(y,m){
+ const t=todayS(),first=iso(new Date(y,m,1)),last=iso(new Date(y,m+1,0)),map={};
+ const put=(d,p,k)=>{if(d<first||d>last)return;(map[d]=map[d]||[]).push({p,k})};
+ S.plants.forEach(p=>{
+  const done=new Set(p.h.filter(x=>x.k==='water').map(x=>iso(new Date(x.ts))));
+  done.forEach(d=>put(d,p,'done'));
+  const next=addD(p.last,p.freq);
+  if(next<t)put(next,p,'late');
+  let d=next<t?t:next;
+  if(d===t&&done.has(t))d=addD(t,p.freq);
+  for(;d<=last;d=addD(d,p.freq))put(d,p,d===t?'today':'plan');
+ });
+ return map;
+}
+function calendar(){
+ refresh();
+ const now=new Date(),off=+S.calM||0,base=new Date(now.getFullYear(),now.getMonth()+off,1),y=base.getFullYear(),m=base.getMonth();
+ const t=todayS(),map=waterDays(y,m),dim=new Date(y,m+1,0).getDate(),lead=(base.getDay()+6)%7;
+ const sel=S.calD&&S.calD.slice(0,7)===iso(base).slice(0,7)?S.calD:(off===0?t:iso(base));
+ const title=base.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+ const total=Object.keys(map).filter(d=>map[d].some(x=>x.k!=='done')&&d>=t).length;
+ const cells=[];
+ for(let i=0;i<lead;i++)cells.push('<span class="cd pad"></span>');
+ for(let n=1;n<=dim;n++){
+  const d=iso(new Date(y,m,n)),L=map[d]||[],k=L.some(x=>x.k==='late')?'late':L.some(x=>x.k==='today')?'today':L.some(x=>x.k==='plan')?'plan':L.length?'done':'';
+  const lbl=n+' de '+base.toLocaleDateString('pt-PT',{month:'long'})+(L.length?': '+L.length+(L.length===1?' rega':' regas'):'');
+  cells.push(`<button class="cd ${k}${d===t?' now':''}" data-a="cal-day" data-v="${d}" aria-pressed="${d===sel}" aria-label="${lbl}"><b>${n}</b>${L.length?`<i>${ic('drop')}${L.length>1?L.length:''}</i>`:''}</button>`);
+ }
+ const SL=map[sel]||[],sd=new Date(sel+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+ const tagOf=x=>x.k==='done'?`<span class="chip">${ic('ok')}Regada</span>`:x.k==='late'?'<span class="tag late">Atrasada</span>':x.k==='today'?`<button class="btn water sm" data-a="water" data-id="${x.p.id}">${ic('drop')}Regar</button>`:'<span class="tag">Prevista</span>';
+ return hdr('Calendário')+`<h1>Calendário de rega</h1><p class="sub">${S.plants.length?total+(total===1?' dia com rega':' dias com rega')+' por fazer neste mês.':'Adiciona plantas para veres aqui os dias de rega.'}</p>
+ <div class="cols cal-cols"><div class="card cal">
+  <div class="row sp cal-h"><button class="ib sm-ib" data-a="cal-m" data-v="-1" aria-label="Mês anterior">${ic('cl')}</button><h2>${title}</h2><button class="ib sm-ib" data-a="cal-m" data-v="1" aria-label="Mês seguinte">${ic('cr')}</button></div>
+  <div class="cal-g cal-w">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(w=>`<span>${w}</span>`).join('')}</div>
+  <div class="cal-g">${cells.join('')}</div>
+  <div class="cal-k"><span><i class="k plan"></i>Prevista</span><span><i class="k today"></i>Hoje</span><span><i class="k late"></i>Atrasada</span><span><i class="k done"></i>Regada</span>${off?`<button class="inline-action" data-a="cal-m" data-v="0">Voltar a hoje</button>`:''}</div>
+ </div><div>
+  <div class="sec" style="margin-top:0"><h2>${sd.charAt(0).toUpperCase()+sd.slice(1)}</h2>${SL.length?`<span class="tag">${SL.length} planta${SL.length===1?'':'s'}</span>`:''}</div>
+  <div class="card list">${SL.map(x=>`<div class="it"><button class="row grow" data-a="open" data-id="${x.p.id}" data-tab="rega" style="gap:14px">${ph(x.p,'thumb')}<span class="grow"><div class="name">${esc(x.p.n)}</div><div class="sub sm">${esc(shName(x.p))} · ${mlTxt(x.p)}</div></span></button>${tagOf(x)}</div>`).join('')||`<div class="empty"><span class="circ ct">${ic('cal')}</span><b>Sem regas neste dia</b></div>`}</div>
+ </div></div>`;
+}
+
 /* ---------- navegação e arranque ---------- */
-const V={home,armario:cab,plantas:plants,perfil};
-const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['perfil','user','Perfil']];
+const V={home,armario:cab,plantas:plants,calendario:calendar,perfil};
+const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['calendario','cal','Calendário'],['perfil','user','Perfil']];
 function confetti(){const w=document.createElement('div');w.className='confetti';const c=['#2e6b4b','#7fd9a4','#f4c95d','#6cb7ff','#ff9f80'];w.innerHTML=Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s;--x:${Math.round((Math.random()-.5)*180)}px;--r:${Math.round(Math.random()*720)}deg"></i>`).join('');document.body.appendChild(w);setTimeout(()=>w.remove(),2500)}
 function ripple(b,e){if(!b.appendChild||!b.getBoundingClientRect||e.clientX==null)return;const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)}
 function countUp(){if(!document.querySelectorAll||typeof requestAnimationFrame==='undefined')return;document.querySelectorAll('.cnt').forEach(el=>{const n=+el.dataset.n;if(!n)return;const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};el.textContent='0';requestAnimationFrame(f)})}
@@ -587,6 +631,8 @@ document.addEventListener('click',e=>{
  else if(a==='water-all'){const L=S.plants.filter(p=>p.days<=0);if(L.length)waterPlants(L,b);else toast('Todas as plantas estão em dia ✓')}
  else if(a==='open'){S.tab='plantas';S.plant=+id;S.ptab=b.dataset.tab||'resumo';S.hf='all';S.m=null;_enter=true;scrollTo(0,0)}
  else if(a==='back'){S.plant=null;_enter=true}
+ else if(a==='cal-m'){S.calM=+v===0?0:(+S.calM||0)+(+v);S.calD=null}
+ else if(a==='cal-day'){S.calD=v}
  else if(a==='ptab'){S.ptab=v;S.swap=true}
  else if(a==='hf')S.hf=v;
  else if(a==='fav'){const p=pl(id);p.fav=!p.fav;S.pop=p.fav}

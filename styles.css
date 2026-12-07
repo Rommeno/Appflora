@@ -212,3 +212,24 @@ select.fld.spl{background-image:none;padding:6px;height:auto;max-height:190px;ov
 .spl optgroup{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);padding-top:6px}
 .spl option{text-transform:none;letter-spacing:0;color:var(--tx);font-weight:500}
 .spl option:checked{color:var(--pr);font-weight:700}
+/* calendário de rega */
+.cal-cols{margin-top:18px}.cal{padding:18px}
+.cal-h{margin-bottom:12px}.cal-h h2{font-size:20px;text-transform:capitalize}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-w{margin-bottom:6px}.cal-w span{text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.cd{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;align-content:center;gap:1px;text-align:center;font-size:14px;transition:background-color .2s,transform .15s}
+.cd.pad{visibility:hidden}
+.cd b{font-weight:500}.cd i{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:10.5px;font-weight:700;line-height:1}.cd i svg{font-size:11px;fill:currentColor;stroke:none}
+.cd:hover{background:var(--ch)}
+.cd.plan{background:var(--wab);color:var(--wa)}
+.cd.today{background:linear-gradient(135deg,#2f7fd0,#5aa9ee);color:#fff}
+.cd.late{background:var(--amb);color:var(--am)}
+.cd.done{background:var(--ct);color:var(--pr)}
+.cd.now{box-shadow:inset 0 0 0 2px var(--pr)}.cd.now b{font-weight:700}
+.cd[aria-pressed=true]{outline:2px solid var(--tx);outline-offset:1px}
+.cal-k{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:16px;font-size:12.5px;color:var(--mu)}
+.cal-k span{display:inline-flex;gap:6px;align-items:center}.cal-k .k{width:12px;height:12px;border-radius:4px;display:inline-block}
+.k.plan{background:var(--wab);box-shadow:inset 0 0 0 1px var(--wa)}.k.today{background:var(--wa)}.k.late{background:var(--amb);box-shadow:inset 0 0 0 1px var(--am)}.k.done{background:var(--ct);box-shadow:inset 0 0 0 1px var(--pr)}
+.cal-k .inline-action{margin-left:auto;font-size:13px}
+@media (max-width:520px){.cal{padding:14px}.cal-g{gap:4px}.cd{border-radius:11px;font-size:13px}}
+@media (max-width:899px){.nlist button{font-size:10.5px}}
