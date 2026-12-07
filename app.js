@@ -116,6 +116,7 @@ const KI={water:'drop',fert:'flask',spray:'wind',prune:'bad',repot:'plant',leaf:
 const TYPES=[['water','Rega'],['fert','Fertilização'],['spray','Pulverização'],['prune','Poda'],['repot','Transplante / substrato'],['leaf','Nova folha'],['note','Nota']];
 const WC=(()=>{try{return JSON.parse(localStorage.getItem('fc_wimg')||'{}')}catch(e){return{}}})(),WQ={};
 function imgFail(el){const f=JSON.parse(el.dataset.f||'[]');if(f.length){el.dataset.f=JSON.stringify(f.slice(1));el.src=f[0]}else{el.remove();wikiImgs()}}
+window.imgFail=imgFail; /* usado no onerror="" do HTML: num módulo as funções não são globais */
 function wikiImgs(){
  if(!document.querySelectorAll||typeof fetch==='undefined')return;
  document.querySelectorAll('.ph[data-w]').forEach(el=>{const w=el.dataset.w;if(!w||el.querySelector('img'))return;
