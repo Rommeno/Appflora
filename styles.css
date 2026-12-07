@@ -214,7 +214,7 @@ select.fld.spl{background-image:none;padding:6px;height:auto;max-height:190px;ov
 .spl option:checked{color:var(--pr);font-weight:700}
 /* calendário de rega */
 .cal-cols{margin-top:18px}.cal{padding:18px}
-.cal-h{margin-bottom:12px}.cal-h h2{font-size:20px;text-transform:capitalize}
+.cal-h{margin-bottom:12px}.cal-h h2{font-size:20px}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cal-w{margin-bottom:6px}.cal-w span{text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
 .cd{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;align-content:center;gap:1px;text-align:center;font-size:14px;transition:background-color .2s,transform .15s}

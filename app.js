@@ -569,7 +569,7 @@ function calendar(){
  const now=new Date(),off=+S.calM||0,base=new Date(now.getFullYear(),now.getMonth()+off,1),y=base.getFullYear(),m=base.getMonth();
  const t=todayS(),map=waterDays(y,m),dim=new Date(y,m+1,0).getDate(),lead=(base.getDay()+6)%7;
  const sel=S.calD&&S.calD.slice(0,7)===iso(base).slice(0,7)?S.calD:(off===0?t:iso(base));
- const title=base.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+ const mt=base.toLocaleDateString('pt-PT',{month:'long',year:'numeric'}),title=mt.charAt(0).toUpperCase()+mt.slice(1);
  const total=Object.keys(map).filter(d=>map[d].some(x=>x.k!=='done')&&d>=t).length;
  const cells=[];
  for(let i=0;i<lead;i++)cells.push('<span class="cd pad"></span>');
