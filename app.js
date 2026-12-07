@@ -14,7 +14,22 @@ import {
  updatePassword,
  updateProfile
 } from 'firebase/auth';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+ arrayRemove,
+ arrayUnion,
+ collection,
+ deleteDoc,
+ doc,
+ getDoc,
+ getDocs,
+ limit,
+ query,
+ serverTimestamp,
+ setDoc,
+ updateDoc,
+ where,
+ writeBatch
+} from 'firebase/firestore';
 import { auth, db } from './src/firebase.js';
 
 (function(){
@@ -28,7 +43,7 @@ import { auth, db } from './src/firebase.js';
  }
  window.addEventListener('error',e=>{if(!window.__fcReady)fatal((e.message||'Erro')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))});
 })();
-const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cl:'M15 6l-6 6 6 6',cr:'M9 6l6 6-6 6'};
+const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cl:'M15 6l-6 6 6 6',cr:'M9 6l6 6-6 6',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M18 14a6 6 0 014 7',send:'M4 12l16-8-6 16-3-7z',at:'M16 12a4 4 0 10-1.2 2.8M16 8v5a2.5 2.5 0 005 0v-1a9 9 0 10-3.5 7.1'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const SVG={
@@ -323,10 +338,10 @@ function detail(p){
 
 function perfil(){
  const u=S.sessionUser||{name:'',email:''};
- return hdr('Perfil')+`<div class="avw"><button class="avatar" data-a="avatar" aria-label="Alterar foto de perfil">${S.avatar?`<img src="${S.avatar}" alt="">`:`<span>${ini()}</span>`}<i>${ic('cam')}</i></button><div class="name big" style="margin:10px 0 0">${esc(u.name)}</div><div class="sub">${esc(u.email)}</div></div>
+ return hdr('Perfil')+`<div class="avw"><button class="avatar" data-a="avatar" aria-label="Alterar foto de perfil">${S.avatar?`<img src="${S.avatar}" alt="">`:`<span>${ini()}</span>`}<i>${ic('cam')}</i></button><div class="name big" style="margin:10px 0 0">${esc(u.name)}</div>${SOC.profile?`<div class="lbl" style="margin-top:2px">@${esc(SOC.profile.username)}</div>`:''}<div class="sub">${esc(u.email)}</div></div>
  <div class="card"><div class="stats"><div><b class="cnt" data-n="${S.plants.length}">${S.plants.length}</b><span>plantas</span></div><div><b class="cnt" data-n="${S.waters}">${S.waters}</b><span>regas feitas</span></div><div><b class="cnt" data-n="${S.streak}">${S.streak}</b><span>dias seguidos</span></div></div></div>
  <div class="pgrid"><div>
- <div class="sec"><h2>Dados pessoais</h2></div><div class="card form"><label class="field"><span>Nome</span><input id="pf-name" value="${esc(u.name)}" autocomplete="name"></label><label class="field"><span>E-mail</span><input id="pf-email" type="email" value="${esc(u.email)}" autocomplete="email"></label><button class="btn w" data-a="save-profile">${ic('ok')}Guardar alterações</button></div>
+ <div class="sec"><h2>Dados pessoais</h2></div><div class="card form"><label class="field"><span>Nome</span><input id="pf-name" value="${esc(u.name)}" autocomplete="name"></label>${SOC.profile?`<label class="field"><span>Nome de utilizador</span><input id="pf-user" value="${esc(SOC.profile.username)}" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"></label>`:''}<label class="field"><span>E-mail</span><input id="pf-email" type="email" value="${esc(u.email)}" autocomplete="email"></label><button class="btn w" data-a="save-profile">${ic('ok')}Guardar alterações</button></div>
  <div class="sec"><h2>Segurança</h2></div><div class="card form">${pw('pf-old','Palavra-passe atual','••••••••','current-password')}${pw('pf-new','Nova palavra-passe','Mín. 6 caracteres','new-password')}<button class="btn soft w" data-a="save-pw">${ic('lock')}Alterar palavra-passe</button></div>
  <div class="sec"><h2>Backup dos dados</h2></div><div class="card form"><p class="sub sm">Os dados ficam neste browser, ligados a esta conta. Exporta um backup regularmente: se limparem os dados do browser, perdes tudo.</p><button class="btn soft w" data-a="export-json">${ic('bm')}Exportar backup (JSON)</button><div class="two"><button class="btn ghost" data-a="export-csv">Plantas (CSV)</button><button class="btn ghost" data-a="export-hist">Histórico (CSV)</button></div><button class="btn ghost w" data-a="import-pick">${ic('plus')}Importar backup…</button></div>
  </div><div>
@@ -402,6 +417,8 @@ function runDlg(){
  else if(m.act==='del-shelf'){S.shelves=S.shelves.filter(s=>s.id!==m.arg);toast('Espaço apagado')}
  else if(m.act==='del-hist'){const[pi,hi]=m.arg.split('|'),p=pl(pi);if(p){p.h=p.h.filter(x=>x.id!==hi);recalc(p);toast('Registo apagado')}}
  else if(m.act==='del-acc'){firebaseDeleteAccount();return}
+ else if(m.act==='del-post'){deletePost(m.arg)}
+ else if(m.act==='unfriend'){dropFriend(m.arg,'Amigo removido')}
  else if(m.act==='import'&&_imp){const b=blank();DKEYS.forEach(k=>{S[k]=_imp[k]!==undefined?_imp[k]:b[k]});normalize();_imp=null;toast('Backup importado ✓')}}
 
 /* ---------- exportação / importação ---------- */
@@ -454,8 +471,10 @@ async function firebaseStartSession(user){
  }catch(error){
   reportFirebaseError('Não foi possível carregar os dados do Firestore. Foram mantidos os dados deste dispositivo.',error);
  }
+ await loadProfile(user);
  S.tab='home';S.plant=null;S.m=null;S.authView='login';_enter=true;
  render();notifyDue();
+ if(SOC.profile)loadSocial();
 }
 async function firebaseLogin(){
  const email=normalizeEmail($('#login-email').value),password=$('#login-password').value;
@@ -505,8 +524,9 @@ async function firebaseSavePw(){
  }catch(error){reportFirebaseError('Não foi possível alterar a palavra-passe.',error)}
 }
 async function firebaseSaveProfile(){
- const user=auth.currentUser,name=$('#pf-name').value.trim(),email=normalizeEmail($('#pf-email').value);
+ const user=auth.currentUser,name=$('#pf-name').value.trim(),email=normalizeEmail($('#pf-email').value),un=$('#pf-user')?$('#pf-user').value:null;
  if(!user||!name||!/^\S+@\S+\.\S+$/.test(email)){toast('Nome e e-mail válidos, por favor');return}
+ if(un!=null&&!UNAME.test(un.trim().toLowerCase().replace(/^@/,''))){toast('Nome de utilizador: 3 a 20 caracteres (letras minúsculas, números, _ ou .)');return}
  const old=normalizeEmail(S.sessionUser.email);
  try{
   await updateProfile(user,{displayName:name});
@@ -516,7 +536,9 @@ async function firebaseSaveProfile(){
    localStorage.setItem(dataKey(email),JSON.stringify(data));
    localStorage.removeItem(dataKey(old));
   }
-  S.sessionUser={name,email};toast('Perfil atualizado ✓');render();
+  S.sessionUser={name,email};
+  if(SOC.profile&&un!=null&&!(await claimUsername(un,name!==SOC.profile.name))){render();return}
+  toast('Perfil atualizado ✓');render();
  }catch(error){reportFirebaseError('Não foi possível atualizar o perfil.',error)}
 }
 async function firebaseLogout(){
@@ -537,6 +559,7 @@ async function firebaseDeleteAccount(){
  try{
   if(google)await reauthenticateWithPopup(user,googleProvider);
   else await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
+  try{await deleteSocial(user.uid)}catch(error){console.error('Não foi possível apagar todos os dados sociais.',error)}
   await deleteDoc(doc(db,'users',user.uid));
   await deleteUser(user);
   try{localStorage.removeItem(dataKey(S.sessionUser.email))}catch(error){console.error('Não foi possível limpar os dados locais da conta.',error)}
@@ -546,6 +569,166 @@ async function firebaseDeleteAccount(){
   reportFirebaseError('Não foi possível eliminar a conta.',error);
   if(cloudReady)scheduleCloudSave();
  }
+}
+
+/* ---------- social: nome de utilizador, amigos e feed ----------
+ Firestore:
+  usernames/{username}  -> { uid }                       (garante nomes únicos)
+  profiles/{uid}        -> { username, name, updatedAt } (pesquisável por quem tem sessão)
+  friendships/{a_b}     -> { users:[a,b], from, to, status:'pending'|'accepted', ... }
+  posts/{id}            -> { uid, username, name, text, photo, audience:[uids], likes:[uids], createdAt }
+ Cada post guarda a audiência (autor + amigos no momento da publicação); o feed é
+ posts onde audience contém o meu uid. Os ids dos posts ordenam do mais recente para o mais antigo. */
+const SOC={profile:null,needUser:false,links:[],posts:[],results:null,q:'',draft:'',photo:null,view:'feed',busy:false,ready:false,err:null};
+const UNAME=/^[a-z0-9_.]{3,20}$/;
+const meUid=()=>auth.currentUser&&auth.currentUser.uid;
+const pairId=(a,b)=>[a,b].sort().join('_');
+const postId=()=>String(9e15-Date.now()).padStart(16,'0')+Math.random().toString(36).slice(2,8);
+const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():Date.now();
+const other=l=>{const me=meUid();return l.from===me?{uid:l.to,username:l.toUser,name:l.toName}:{uid:l.from,username:l.fromUser,name:l.fromName}};
+const socLinks=()=>{const me=meUid();return{acc:SOC.links.filter(l=>l.status==='accepted'),inc:SOC.links.filter(l=>l.status==='pending'&&l.to===me),out:SOC.links.filter(l=>l.status==='pending'&&l.from===me)}};
+const pav=n=>`<span class="pav" aria-hidden="true">${esc((n||'?').trim().charAt(0).toUpperCase())}</span>`;
+function resetSocial(){Object.assign(SOC,{profile:null,needUser:false,links:[],posts:[],results:null,q:'',draft:'',photo:null,view:'feed',busy:false,ready:false,err:null})}
+async function loadProfile(user){
+ resetSocial();
+ try{const s=await getDoc(doc(db,'profiles',user.uid));if(s.exists())SOC.profile=s.data();else SOC.needUser=true}
+ catch(error){SOC.err=error;console.error('Não foi possível carregar o perfil social.',error)}
+}
+async function claimUsername(raw,force){
+ const u=String(raw||'').trim().toLowerCase().replace(/^@/,''),uid=meUid();
+ if(!UNAME.test(u)){toast('Usa 3 a 20 caracteres: letras minúsculas, números, _ ou .');return false}
+ if(!uid)return false;
+ const old=SOC.profile&&SOC.profile.username;
+ if(old===u&&!force)return true;
+ try{
+  const ref=doc(db,'usernames',u),snap=await getDoc(ref);
+  if(snap.exists()&&snap.data().uid!==uid){toast('O nome @'+u+' já está em uso');return false}
+  const name=String((S.sessionUser&&S.sessionUser.name)||u).slice(0,60),b=writeBatch(db);
+  b.set(ref,{uid});
+  b.set(doc(db,'profiles',uid),{username:u,name,updatedAt:serverTimestamp()});
+  if(old&&old!==u)b.delete(doc(db,'usernames',old));
+  await b.commit();
+  SOC.profile={username:u,name};SOC.needUser=false;SOC.err=null;
+  return true;
+ }catch(error){reportFirebaseError('Não foi possível guardar o nome de utilizador.',error);return false}
+}
+async function loadSocial(){
+ const uid=meUid();if(!uid||!SOC.profile||SOC.busy)return;
+ SOC.busy=true;
+ try{
+  const ls=await getDocs(query(collection(db,'friendships'),where('users','array-contains',uid)));
+  SOC.links=ls.docs.map(d=>Object.assign({id:d.id},d.data()));
+  const ps=await getDocs(query(collection(db,'posts'),where('audience','array-contains',uid),limit(50)));
+  SOC.posts=ps.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.id<b.id?-1:1);
+  SOC.err=null;
+ }catch(error){SOC.err=error;console.error('Não foi possível carregar o social.',error)}
+ SOC.busy=false;SOC.ready=true;
+ if(S.tab==='social'&&!S.m)render();else updateNav();
+}
+async function searchUsers(){
+ const q=String(SOC.q||'').trim().toLowerCase().replace(/^@/,'');
+ if(q.length<2){toast('Escreve pelo menos 2 letras do nome de utilizador');return}
+ try{
+  const r=await getDocs(query(collection(db,'profiles'),where('username','>=',q),where('username','<=',q+''),limit(10)));
+  SOC.results=r.docs.filter(d=>d.id!==meUid()).map(d=>Object.assign({uid:d.id},d.data()));
+ }catch(error){reportFirebaseError('Não foi possível pesquisar.',error);return}
+ render();
+}
+async function addFriend(uid){
+ const me=meUid(),p=(SOC.results||[]).find(x=>x.uid===uid);if(!me||!p)return;
+ const id=pairId(me,uid),ex=SOC.links.find(l=>l.id===id);
+ if(ex){if(ex.status==='pending'&&ex.to===me)return acceptFriend(id);toast(ex.status==='accepted'?'Já são amigos':'Pedido já enviado');return}
+ try{
+  await setDoc(doc(db,'friendships',id),{users:[me,uid].sort(),from:me,to:uid,status:'pending',fromUser:SOC.profile.username,fromName:SOC.profile.name,toUser:p.username,toName:p.name,createdAt:serverTimestamp()});
+  toast('Pedido enviado a @'+p.username);
+ }catch(error){reportFirebaseError('Não foi possível enviar o pedido (pode já existir um pedido desta pessoa).',error)}
+ await loadSocial();
+}
+async function acceptFriend(id){
+ try{await updateDoc(doc(db,'friendships',id),{status:'accepted',acceptedAt:serverTimestamp()});toast('Pedido aceite ✓')}
+ catch(error){reportFirebaseError('Não foi possível aceitar o pedido.',error)}
+ await loadSocial();
+}
+async function dropFriend(id,msg){
+ try{await deleteDoc(doc(db,'friendships',id));toast(msg)}
+ catch(error){reportFirebaseError('Não foi possível concluir a ação.',error)}
+ await loadSocial();
+}
+async function publishPost(){
+ const text=String(SOC.draft||'').trim(),photo=SOC.photo||'',me=meUid();
+ if(!text&&!photo){toast('Escreve algo ou adiciona uma foto');return}
+ if(!me||!SOC.profile)return;
+ const friends=socLinks().acc.map(l=>other(l).uid);
+ try{
+  await setDoc(doc(db,'posts',postId()),{uid:me,username:SOC.profile.username,name:SOC.profile.name,text:text.slice(0,1000),photo,audience:[me].concat(friends).slice(0,100),likes:[],createdAt:serverTimestamp()});
+  SOC.draft='';SOC.photo=null;toast('Publicado ✓');
+ }catch(error){reportFirebaseError('Não foi possível publicar.',error);return}
+ await loadSocial();
+}
+async function toggleLike(id){
+ const p=SOC.posts.find(x=>x.id===id),me=meUid();if(!p||!me)return;
+ const on=(p.likes||[]).includes(me);
+ p.likes=on?p.likes.filter(x=>x!==me):(p.likes||[]).concat(me);render();
+ try{await updateDoc(doc(db,'posts',id),{likes:on?arrayRemove(me):arrayUnion(me)})}
+ catch(error){reportFirebaseError('Não foi possível registar o gosto.',error);await loadSocial()}
+}
+async function deletePost(id){
+ try{await deleteDoc(doc(db,'posts',id));toast('Post apagado')}
+ catch(error){reportFirebaseError('Não foi possível apagar o post.',error)}
+ await loadSocial();
+}
+// Ao eliminar a conta: apaga posts, amizades, perfil e nome de utilizador desta pessoa.
+async function deleteSocial(uid){
+ const ps=await getDocs(query(collection(db,'posts'),where('audience','array-contains',uid)));
+ for(const d of ps.docs)if(d.data().uid===uid)await deleteDoc(d.ref);
+ const ls=await getDocs(query(collection(db,'friendships'),where('users','array-contains',uid)));
+ for(const d of ls.docs)await deleteDoc(d.ref);
+ const pr=await getDoc(doc(db,'profiles',uid));
+ if(pr.exists()){const u=pr.data().username;await deleteDoc(pr.ref);if(u)await deleteDoc(doc(db,'usernames',u)).catch(()=>{})}
+}
+function usernameScreen(){
+ const first=esc(((S.sessionUser&&S.sessionUser.name)||'').split(' ')[0]);
+ const sug=esc(((S.sessionUser&&S.sessionUser.email)||'').split('@')[0].toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,20));
+ return `<div class="auth-shell"><div class="auth-art" aria-hidden="true"><svg class="deco a1" viewBox="0 0 100 100">${SVG.monstera}</svg><svg class="deco a2" viewBox="0 0 100 100">${SVG.philo}</svg><h2>Partilha o teu jardim com os teus amigos.</h2><p>O nome de utilizador é a forma como os teus amigos te encontram.</p></div><div class="auth-pane"><div class="auth-card">
+ <div class="auth-brand"><div class="brand-mark">${ic('at')}</div><div><div class="lbl auth-kicker">Só falta um passo${first?', '+first:''}</div><div class="auth-title">Escolhe o teu nome de utilizador</div></div></div>
+ <p class="auth-subtitle">3 a 20 caracteres: letras minúsculas, números, _ ou ponto. Podes mudá-lo depois no Perfil.</p>
+ <form class="auth-form" id="username-form"><label class="field"><span>Nome de utilizador</span><span class="unf"><b>@</b><input id="un-input" type="text" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex.: ${sug||'jardim.da.sofia'}" value="${sug}" required></span></label><button class="btn w auth-btn" type="submit" data-a="auth-username">${ic('ok')}Continuar</button></form>
+ <div class="auth-foot"><span>Não és tu?</span><button class="inline-action" data-a="logout">Terminar sessão</button></div></div></div></div>`;
+}
+function social(){
+ const me=meUid(),hd=hdr('Social')+`<div class="row sp"><h1>Social</h1><button class="ib" data-a="soc-refresh" aria-label="Atualizar">${ic('refresh')}</button></div>`;
+ if(SOC.err&&!SOC.profile){const pd=SOC.err.code==='permission-denied';return hd+`<div class="card empty"><span class="circ warnc">${ic('info')}</span><b>${pd?'O social ainda não está ativo':'Não foi possível carregar o social'}</b><span>${pd?'As regras do Firestore para amigos e posts ainda não foram publicadas.':'Verifica a ligação à internet e tenta outra vez.'}</span><button class="btn sm" data-a="soc-retry">${ic('refresh')}Tentar de novo</button></div>`}
+ if(!SOC.profile)return hd+`<div class="card empty"><span class="circ ct">${ic('users')}</span><b>A carregar…</b></div>`;
+ if(!SOC.ready&&!SOC.busy)setTimeout(loadSocial);
+ const {acc,inc,out}=socLinks();
+ const tabs=`<div class="seg soc-tabs"><button data-a="soc-view" data-v="feed" aria-pressed="${SOC.view==='feed'}">Feed</button><button data-a="soc-view" data-v="amigos" aria-pressed="${SOC.view==='amigos'}">Amigos${inc.length?` <i class="sbdg">${inc.length}</i>`:''}</button></div>`;
+ const err=SOC.err?`<div class="card empty"><span class="circ warnc">${ic('info')}</span><b>Não foi possível atualizar</b><span>${SOC.err.code==='permission-denied'?'As regras do Firestore para amigos e posts ainda não foram publicadas.':'Verifica a ligação e tenta outra vez.'}</span></div>`:'';
+ const loading=!SOC.ready?`<div class="card empty"><span class="circ ct">${ic('refresh')}</span><b>A carregar…</b></div>`:'';
+ if(SOC.view==='amigos'){
+  const st=uid=>{const l=SOC.links.find(x=>x.id===pairId(me,uid));if(!l)return`<button class="btn sm" data-a="soc-add" data-id="${uid}">${ic('plus')}Adicionar</button>`;if(l.status==='accepted')return`<span class="chip">${ic('ok')}Amigos</span>`;return l.to===me?`<button class="btn sm" data-a="soc-accept" data-id="${l.id}">Aceitar</button>`:`<span class="chip">${ic('clock')}Pedido enviado</span>`};
+  const person=(p,act)=>`<div class="it">${pav(p.name)}<span class="grow"><div class="name">${esc(p.name)}</div><div class="sub sm">@${esc(p.username)}</div></span>${act}</div>`;
+  const res=SOC.results==null?'':`<div class="card list">${SOC.results.map(p=>person(p,st(p.uid))).join('')||`<div class="empty">Ninguém encontrado com @${esc(SOC.q.replace(/^@/,''))}…</div>`}</div>`;
+  return hd+tabs+err+`<div class="cols soc-cols"><div>
+  <div class="sec"><h2>Adicionar amigos</h2></div>
+  <form class="soc-search" id="soc-search"><span class="search">${ic('search')}<input id="soc-q" type="search" value="${esc(SOC.q)}" placeholder="Procurar por nome de utilizador…" autocapitalize="none" spellcheck="false" autocomplete="off"></span><button class="btn" type="submit" data-a="soc-search">Procurar</button></form>
+  ${res}
+  ${inc.length?`<div class="sec"><h2>Pedidos recebidos</h2><span class="tag">${inc.length}</span></div><div class="card list">${inc.map(l=>person(other(l),`<div class="row" style="gap:6px"><button class="btn sm" data-a="soc-accept" data-id="${l.id}">Aceitar</button><button class="btn ghost sm" data-a="soc-decline" data-id="${l.id}">Recusar</button></div>`)).join('')}</div>`:''}
+  ${out.length?`<div class="sec"><h2>Pedidos enviados</h2></div><div class="card list">${out.map(l=>person(other(l),`<button class="btn ghost sm" data-a="soc-cancel" data-id="${l.id}">Cancelar</button>`)).join('')}</div>`:''}
+  </div><div>
+  <div class="sec"><h2>Os teus amigos</h2><span class="tag">${acc.length}</span></div>
+  ${loading||`<div class="card list">${acc.map(l=>person(other(l),`<button class="ib sm-ib" data-a="soc-unfriend" data-id="${l.id}" aria-label="Remover amigo">${ic('x')}</button>`)).join('')||`<div class="empty"><span class="circ ct">${ic('users')}</span><b>Ainda sem amigos</b><span>Procura o nome de utilizador de alguém para enviares um pedido.</span></div>`}</div>`}
+  <p class="sub sm" style="margin-top:8px">O teu nome de utilizador é <b>@${esc(SOC.profile.username)}</b>. Partilha-o para te encontrarem.</p>
+  </div></div>`;
+ }
+ const photoOk=s=>/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(s||'');
+ const post=p=>{const mine=p.uid===me,liked=(p.likes||[]).includes(me),n=(p.likes||[]).length;
+  return `<article class="card post"><div class="row">${pav(p.name)}<span class="grow"><b>${esc(p.name)}</b><div class="sub sm">@${esc(p.username)} · ${ago(tsMs(p.createdAt))}</div></span>${mine?`<button class="ib sm-ib" data-a="soc-delpost" data-id="${esc(p.id)}" aria-label="Apagar post">${ic('trash')}</button>`:''}</div>
+  ${p.text?`<p class="ptx">${esc(p.text)}</p>`:''}${photoOk(p.photo)?`<img class="pimg" src="${p.photo}" alt="Foto de ${esc(p.name)}" loading="lazy">`:''}
+  <div class="pact"><button class="lk${liked?' on':''}" data-a="soc-like" data-id="${esc(p.id)}" aria-pressed="${liked}" aria-label="Gosto">${ic('heart')}<span>${n||''}</span></button></div></article>`};
+ const comp=`<div class="card composer"><div class="row" style="align-items:flex-start">${pav(SOC.profile.name)}<textarea id="soc-draft" maxlength="1000" rows="3" placeholder="Partilha algo sobre as tuas plantas…">${esc(SOC.draft)}</textarea></div>
+  ${SOC.photo?`<div class="cph"><img src="${SOC.photo}" alt="Pré-visualização"><button class="ib sm-ib" data-a="soc-nophoto" aria-label="Remover foto">${ic('x')}</button></div>`:''}
+  <div class="row sp" style="margin-top:12px"><button class="btn ghost sm" data-a="soc-photo">${ic('img')}Foto</button><span class="sub sm grow" style="text-align:right">${acc.length?'Visível para ti e para '+acc.length+(acc.length===1?' amigo':' amigos'):'Só tu vês, até adicionares amigos'}</span><button class="btn sm" data-a="soc-post">${ic('send')}Publicar</button></div></div>`;
+ return hd+tabs+err+`<div class="feed">${comp}${loading||SOC.posts.map(post).join('')||`<div class="card empty"><span class="circ ct">${ic('leaf')}</span><b>O feed está vazio</b><span>${acc.length?'Ainda ninguém publicou. Sê o primeiro!':'Adiciona amigos no separador Amigos para veres as publicações deles.'}</span></div>`}</div>`;
 }
 
 /* ---------- calendário de rega ---------- */
@@ -593,8 +776,8 @@ function calendar(){
 }
 
 /* ---------- navegação e arranque ---------- */
-const V={home,armario:cab,plantas:plants,calendario:calendar,perfil};
-const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['calendario','cal','Calendário'],['perfil','user','Perfil']];
+const V={home,armario:cab,plantas:plants,calendario:calendar,social,perfil};
+const N=[['home','home','Início'],['armario','box','Armário'],['plantas','plant','Plantas'],['calendario','cal','Calendário'],['social','users','Social'],['perfil','user','Perfil']];
 function confetti(){const w=document.createElement('div');w.className='confetti';const c=['#2e6b4b','#7fd9a4','#f4c95d','#6cb7ff','#ff9f80'];w.innerHTML=Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;background:${c[i%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s;--x:${Math.round((Math.random()-.5)*180)}px;--r:${Math.round(Math.random()*720)}deg"></i>`).join('');document.body.appendChild(w);setTimeout(()=>w.remove(),2500)}
 function ripple(b,e){if(!b.appendChild||!b.getBoundingClientRect||e.clientX==null)return;const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height);s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)}
 function countUp(){if(!document.querySelectorAll||typeof requestAnimationFrame==='undefined')return;document.querySelectorAll('.cnt').forEach(el=>{const n=+el.dataset.n;if(!n)return;const t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};el.textContent='0';requestAnimationFrame(f)})}
@@ -602,6 +785,8 @@ function buildNav(){$('#nav').innerHTML=`<div class="nbrand">${ic('plant')}<span
 function updateNav(){
  const nav=$('#nav');if(!nav||!nav.querySelector)return;let act=null;
  nav.querySelectorAll('.nlist>button').forEach(b=>{if(b.dataset.v===S.tab){b.setAttribute('aria-current','page');act=b}else b.removeAttribute('aria-current')});
+ const sb=nav.querySelector('.nlist>button[data-v="social"]'),req=S.loggedIn?socLinks().inc.length:0;
+ if(sb){let bd=sb.querySelector('.bdg');if(req){if(!bd){bd=document.createElement('i');bd.className='bdg';sb.appendChild(bd)}bd.textContent=req}else if(bd)bd.remove()}
  const ind=nav.querySelector('.nind');if(act&&ind&&act.offsetWidth)ind.style.cssText=`width:${act.offsetWidth}px;height:${act.offsetHeight}px;transform:translate(${act.offsetLeft}px,${act.offsetTop}px)`;
  const u=S.sessionUser||{},av=nav.querySelector('.nuser .av'),nm=nav.querySelector('.nu b'),em=nav.querySelector('.nu small');
  if(av)av.innerHTML=S.avatar?`<img src="${S.avatar}" alt="">`:ini();if(nm)nm.textContent=u.name||'';if(em)em.textContent=u.email||'';
@@ -609,6 +794,7 @@ function updateNav(){
 function render(){
  applyTheme();const app=$('#app'),en=_enter;app.className=en?'enter':'';document.body.classList.toggle('authed',!!S.loggedIn);
  if(!S.loggedIn){app.innerHTML=authScreen();_enter=false;save();return}
+ if(SOC.needUser){document.body.classList.remove('authed');app.innerHTML=usernameScreen();_enter=false;save();return}
  refresh();app.innerHTML=(V[S.tab]||home)()+modalHTML();S.pop=false;S.swap=false;updateNav();wikiImgs();if(en)countUp();_enter=false;save();
 }
 
@@ -623,10 +809,24 @@ document.addEventListener('click',e=>{
  if(a==='auth-login'){firebaseLogin();return}
  if(a==='auth-signup'){firebaseSignup();return}
  if(a==='auth-google'){firebaseGoogle();return}
+ if(a==='auth-username'){const i=$('#un-input');b.disabled=true;claimUsername(i&&i.value).then(ok=>{b.disabled=false;if(ok){toast('Olá, @'+SOC.profile.username+'!');S.tab='home';_enter=true;render()}});return}
  if(a==='auth-recover'){firebaseRecover();return}
  if(a==='logout'){firebaseLogout();return}
  if(!S.loggedIn)return;
- if(a==='tab'){S.tab=v;S.plant=null;S.m=null;_enter=true;scrollTo(0,0)}
+ if(a==='tab'){S.tab=v;S.plant=null;S.m=null;_enter=true;scrollTo(0,0);if(v==='social'&&SOC.profile)loadSocial()}
+ else if(a==='soc-view'){SOC.view=v;_enter=true}
+ else if(a==='soc-refresh'||a==='soc-retry'){if(a==='soc-retry'&&!SOC.profile&&auth.currentUser){loadProfile(auth.currentUser).then(()=>{render();loadSocial()});return}loadSocial();return}
+ else if(a==='soc-search'){e.preventDefault();const q=$('#soc-q');SOC.q=q?q.value:'';searchUsers();return}
+ else if(a==='soc-add'){b.disabled=true;addFriend(id);return}
+ else if(a==='soc-accept'){b.disabled=true;acceptFriend(id);return}
+ else if(a==='soc-decline'){b.disabled=true;dropFriend(id,'Pedido recusado');return}
+ else if(a==='soc-cancel'){b.disabled=true;dropFriend(id,'Pedido cancelado');return}
+ else if(a==='soc-unfriend'){const l=SOC.links.find(x=>x.id===id);S.m={k:'dlg',title:'Remover amigo',msg:'Remover @'+(l?other(l).username:'')+' dos teus amigos? Deixam de ver as publicações novas um do outro.',ok:'Remover',act:'unfriend',arg:id}}
+ else if(a==='soc-photo'){window._for='post';$('#file').click();return}
+ else if(a==='soc-nophoto')SOC.photo=null;
+ else if(a==='soc-post'){b.disabled=true;publishPost().finally(()=>{b.disabled=false});return}
+ else if(a==='soc-like'){toggleLike(id);return}
+ else if(a==='soc-delpost')S.m={k:'dlg',title:'Apagar post',msg:'Apagar esta publicação? Esta ação não pode ser desfeita.',ok:'Apagar',act:'del-post',arg:id};
  else if(a==='water')waterPlants([pl(id)],b);
  else if(a==='water-all'){const L=S.plants.filter(p=>p.days<=0);if(L.length)waterPlants(L,b);else toast('Todas as plantas estão em dia ✓')}
  else if(a==='open'){S.tab='plantas';S.plant=+id;S.ptab=b.dataset.tab||'resumo';S.hf='all';S.m=null;_enter=true;scrollTo(0,0)}
@@ -671,11 +871,12 @@ document.addEventListener('click',e=>{
  else if(a==='delete-acc')S.m={k:'dlg',title:'Eliminar conta',msg:'Eliminar a conta Firebase e os dados sincronizados? Exporta um backup antes, se precisares.',ok:'Eliminar',act:'del-acc'};
  render();
 });
-document.addEventListener('submit',e=>{const f=e.target;if(!f||!f.matches('.auth-form'))return;e.preventDefault();const b=f.querySelector('button[data-a]');if(b)b.click()});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!f.matches('.auth-form,#soc-search'))return;e.preventDefault();const b=f.querySelector('button[data-a]');if(b)b.click()});
 
 function takeFile(e){
  const f=e.target.files[0];if(!f)return;const to=window._for,fr=new FileReader();
  fr.onload=()=>{shrink(fr.result,to==='avatar'?256:900,u=>{
+  if(to==='post'){if(u.length>780000){toast('A foto é demasiado grande. Experimenta outra.');return}SOC.photo=u;render();return}
   if(to==='avatar'){S.avatar=u;toast('Foto de perfil atualizada')}
   else{S.photos[+to]=u;toast('Foto guardada')}
   render()})};
@@ -684,6 +885,8 @@ function takeFile(e){
 $('#file').addEventListener('change',takeFile);
 $('#cam').addEventListener('change',takeFile);
 document.addEventListener('input',e=>{if(e.target.id==='f-q'){const s=$('#f-sp'),keep=s.value||(S.m&&S.m.sp)||'';s.innerHTML=spOpts(e.target.value,keep);if(!s.value&&s.options.length&&!s.options[0].disabled){s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}))}}
+ if(e.target.id==='soc-draft')SOC.draft=e.target.value;
+ if(e.target.id==='soc-q')SOC.q=e.target.value;
  if(e.target.id==='psearch'){S.q=e.target.value;const g=$('#pgrid');if(g){g.innerHTML=gridHTML();wikiImgs()}const c=$('#pcount');if(c)c.textContent=filt().length+' de '+S.plants.length+' plantas'}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='f-sp'&&S.m&&S.m.k==='plant'){S.m.sp=t.value}
@@ -700,7 +903,7 @@ onAuthStateChanged(auth,user=>{
   firebaseStartSession(user).catch(error=>reportFirebaseError('Não foi possível iniciar a sessão.',error));
   return;
  }
- cloudReady=false;clearTimeout(cloudTimer);
+ cloudReady=false;clearTimeout(cloudTimer);resetSocial();
  S.loggedIn=false;S.sessionUser=null;S.authView='login';S.m=null;_enter=true;
  render();
 },error=>reportFirebaseError('Não foi possível verificar a sessão Firebase.',error));

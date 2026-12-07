@@ -2,6 +2,10 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
     // The app stores one private document per authenticated user at users/{uid}.
     match /users/{userId} {
       function isOwner() {
@@ -33,6 +37,100 @@ service cloud.firestore {
 
       // Account deletion removes this user's Firestore document.
       allow delete: if isOwner();
+    }
+
+    // Unique usernames: usernames/{username} -> { uid }.
+    match /usernames/{username} {
+      function claimsOwnUid() {
+        return request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid;
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && username.matches('^[a-z0-9_.]{3,20}$')
+        && claimsOwnUid();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && claimsOwnUid();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Public profile used to find friends: profiles/{uid} -> { username, name, updatedAt }.
+    match /profiles/{userId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['username', 'name', 'updatedAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9_.]{3,20}$')
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Friend requests and friendships: friendships/{uidA_uidB} with uidA < uidB.
+    match /friendships/{pairId} {
+      function isMember() {
+        return signedIn() && request.auth.uid in resource.data.users;
+      }
+
+      allow read: if isMember();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users', 'from', 'to', 'status', 'fromUser', 'fromName', 'toUser', 'toName', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.users is list
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users.hasAll([request.auth.uid, request.resource.data.to])
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && pairId == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.fromUser is string && request.resource.data.fromUser.size() <= 20
+        && request.resource.data.toUser is string && request.resource.data.toUser.size() <= 20
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 60
+        && request.resource.data.toName is string && request.resource.data.toName.size() <= 60
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
+        && request.resource.data.createdAt == request.time;
+      // Only the person who received the request can accept it.
+      allow update: if signedIn()
+        && resource.data.status == 'pending'
+        && request.auth.uid == resource.data.to
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptedAt == request.time;
+      // Either person can decline, cancel or remove the friendship.
+      allow delete: if isMember();
+    }
+
+    // Feed posts. audience = author + friends when the post was published.
+    match /posts/{postId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.audience;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'name', 'text', 'photo', 'audience', 'likes', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username is string && request.resource.data.username.size() <= 20
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 800000
+        && (request.resource.data.text.size() > 0 || request.resource.data.photo.size() > 0)
+        && request.resource.data.audience is list
+        && request.resource.data.audience.size() <= 100
+        && request.auth.uid in request.resource.data.audience
+        && request.resource.data.likes == []
+        && request.resource.data.createdAt == request.time;
+      // People in the audience can only add or remove their own like.
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.audience
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes is list
+        && request.resource.data.likes.toSet().difference(resource.data.likes.toSet()).hasOnly([request.auth.uid])
+        && resource.data.likes.toSet().difference(request.resource.data.likes.toSet()).hasOnly([request.auth.uid]);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // No other collections or documents are accessible unless explicitly allowed above.

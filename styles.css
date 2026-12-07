@@ -233,3 +233,20 @@ select.fld.spl{background-image:none;padding:6px;height:auto;max-height:190px;ov
 .cal-k .inline-action{margin-left:auto;font-size:13px}
 @media (max-width:520px){.cal{padding:14px}.cal-g{gap:4px}.cd{border-radius:11px;font-size:13px}}
 @media (max-width:899px){.nlist button{font-size:10.5px}}
+/* social: amigos e feed */
+.unf{display:flex;align-items:center;background:var(--ch);border-radius:16px;padding-left:16px}.unf b{color:var(--mu);font-weight:700}.unf input{padding-left:4px!important;background:none!important}
+.unf:focus-within{box-shadow:0 0 0 2px var(--pr)}.unf input:focus{box-shadow:none!important}
+.soc-tabs{max-width:360px;margin:14px 0 4px}.sbdg{display:inline-block;min-width:18px;height:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--am);color:#fff;font:700 11px/18px 'DM Sans',sans-serif;font-style:normal}
+.soc-cols{margin-top:4px}
+.soc-search{display:flex;gap:10px;align-items:center;margin-bottom:14px}.soc-search .search{flex:1;margin:0}
+.pav{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--ct),var(--ch));color:var(--pr);font:500 18px 'Space Grotesk',sans-serif}
+.feed{max-width:640px;margin-top:14px}
+.composer textarea{flex:1;min-width:0;font:inherit;color:var(--tx);background:var(--ch);border:0;border-radius:16px;padding:12px 14px;resize:vertical;min-height:84px;outline:none}
+.composer textarea:focus{box-shadow:0 0 0 2px var(--pr)}
+.cph{position:relative;margin-top:12px}.cph img{width:100%;max-height:320px;object-fit:cover;border-radius:18px}.cph .ib{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff}
+.post .ptx{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post .pimg{width:100%;max-height:520px;object-fit:cover;border-radius:18px;margin-top:12px;background:var(--ch)}
+.pact{display:flex;gap:6px;margin-top:10px}
+.lk{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;color:var(--mu);font-weight:700;font-size:14px;transition:background-color .2s,color .2s}.lk:hover{background:var(--ch)}
+.lk svg{font-size:19px}.lk.on{color:#e0457b}.lk.on svg{fill:currentColor;animation:pop .45s}
+@media (max-width:520px){.soc-search .btn{padding:13px 16px}}
