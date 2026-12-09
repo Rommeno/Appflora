@@ -250,3 +250,24 @@ select.fld.spl{background-image:none;padding:6px;height:auto;max-height:190px;ov
 .lk{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;color:var(--mu);font-weight:700;font-size:14px;transition:background-color .2s,color .2s}.lk:hover{background:var(--ch)}
 .lk svg{font-size:19px}.lk.on{color:#e0457b}.lk.on svg{fill:currentColor;animation:pop .45s}
 @media (max-width:520px){.soc-search .btn{padding:13px 16px}}
+
+/* IA (Gemini) */
+.btn.ai{background:linear-gradient(135deg,#5b4bd6,#2a8f9b);color:#fff}
+.btn.ai svg{fill:currentColor;stroke:none}
+.ai-ph{position:relative;display:grid;place-items:center;height:220px;border-radius:22px;background:var(--ch);overflow:hidden;color:var(--mu)}
+.ai-ph img{width:100%;height:100%;object-fit:cover}
+.ai-ph>span{font-size:46px;opacity:.5}.ai-ph>span svg{fill:currentColor;stroke:none}
+.ai-ph.busy img{filter:saturate(.7) brightness(.85)}
+.ai-ph .scan{position:absolute;left:6%;right:6%;height:3px;border-radius:3px;background:#7fe0d0;box-shadow:0 0 18px 4px rgba(127,224,208,.7);animation:scanl 2.2s ease-in-out infinite}
+.ai-busy{margin:12px 0 0;text-align:center;animation:breathe 1.6s ease-in-out infinite}
+.ai-err{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--amb);color:var(--am);font-weight:600;font-size:14px}
+.ai-res{margin-top:16px;padding:16px;border-radius:22px;background:var(--bg);animation:up .35s}
+.ai-res .list .it{padding:10px 0}
+.ai-st{display:inline-flex;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px}
+.ai-st.ok{background:var(--ct);color:var(--pr)}.ai-st.warn{background:var(--amb);color:var(--am)}.ai-st.bad{background:#fbdcdc;color:#b3261e}
+.chip.g-alta{background:#fbdcdc;color:#b3261e}.chip.g-media{background:var(--amb);color:var(--am)}
+.ai-note{margin:14px 0 0;opacity:.8}
+.ai-pick{display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;background:var(--ct)}
+.ai-pick img{width:56px;height:56px;border-radius:14px;object-fit:cover}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ai-st.bad,:root:not([data-theme="light"]) .chip.g-alta{background:#4a1f1f;color:#ffb4ab}}
+:root[data-theme="dark"] .ai-st.bad,:root[data-theme="dark"] .chip.g-alta{background:#4a1f1f;color:#ffb4ab}

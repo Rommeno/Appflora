@@ -31,6 +31,7 @@ import {
  writeBatch
 } from 'firebase/firestore';
 import { auth, db } from './src/firebase.js';
+import { aiErrorText, diagnosePlant, identifyPlant } from './src/ai.js';
 
 (function(){
  function fatal(msg){const a=document.getElementById('app');if(!a||a.dataset.fatal)return;a.dataset.fatal='1';document.body.classList.remove('authed');
@@ -43,7 +44,7 @@ import { auth, db } from './src/firebase.js';
  }
  window.addEventListener('error',e=>{if(!window.__fcReady)fatal((e.message||'Erro')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))});
 })();
-const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cl:'M15 6l-6 6 6 6',cr:'M9 6l6 6-6 6',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M18 14a6 6 0 014 7',send:'M4 12l16-8-6 16-3-7z',at:'M16 12a4 4 0 10-1.2 2.8M16 8v5a2.5 2.5 0 005 0v-1a9 9 0 10-3.5 7.1'};
+const P={edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',x:'M6 6l12 12M18 6L6 18',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',eyeoff:'M3 3l18 18M10.600 6.200A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.200 3.900M6.600 6.600C3.600 8.400 2 12 2 12s4 7 10 7c1.600 0 3-.4 4.300-1M9.900 9.900a3 3 0 004.200 4.200',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',moon:'M20 14A8 8 0 1110 4a6.500 6.500 0 0010 10z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 8h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.500V16h8v-2.500A6 6 0 0012 3z',out:'M9 4H5v16h4M16 8l4 4-4 4M20 12H9',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',box:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',plant:'M4 4h16v16H4zM12 17v-6M12 11c0-3 2-4 4-4 0 3-2 4-4 4zM12 13c0-2-1.500-3-3.500-3 0 2.500 1.500 3 3.500 3z',sl:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6',scan:'M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 8h3v3H8zM13 13h3v3h-3z',bell:'M6 16V11a6 6 0 1112 0v5l2 2H4zM10 21h4',drop:'M12 3s6 6.500 6 11a6 6 0 01-12 0c0-4.500 6-11 6-11z',ok:'M5 12l5 5 9-10',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',sun:'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',wind:'M3 8h11a3 3 0 10-3-3M3 12h16a3 3 0 11-3 3M3 16h7',th:'M10 4a2 2 0 014 0v9a4 4 0 11-4 0zM12 9v6',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',back:'M19 12H5M11 6l-6 6 6 6',heart:'M12 20s-8-5-8-11a4.500 4.500 0 018-2.500A4.500 4.500 0 0120 9c0 6-8 11-8 11z',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM19 12l2-1-1.500-3-2 .5-1.500-1.500.5-2-3-1.500L12 5 10 3.500 7 5l.5 2L6 8.500l-2-.5L2.500 11l2 1v1l-2 1L4 17l2-.5L7.500 18l-.5 2 3 1.500L12 20l2 1.500 3-1.500-.5-2 1.500-1.500 2 .5L21 14l-2-1z',plus:'M12 5v14M5 12h14',hist:'M3 12a9 9 0 109-9 9 9 0 00-7 3.500L3 8M3 3v5h5M12 8v4l3 2',refresh:'M20 11a8 8 0 10-2.5 5.6M20 4v7h-7',leaf:'M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8',flask:'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3',up:'M12 19V5M6 11l6-6 6 6',dn:'M12 5v14M6 13l6 6 6-6',lay:'M4 5h16v14H4zM9 5v14M15 5v14',fan:'M12 12m-1 0a1 1 0 102 0 1 1 0 10-2 0M12 11C9 6 11 3 14 4c2 1 1 5-2 7zM13 12c5-3 8-1 7 2-1 2-5 1-7-2zM12 13c3 5 1 8-2 7-2-1-1-5 2-7zM11 12C6 15 3 13 4 10c1-2 5-1 7 2z',bm:'M6 3h12v18l-6-4-6 4zM12 8v4M10 10h4',tag:'M12 3l1.500 5 5 1.500-5 1.500L12 16l-1.500-5-5-1.500 5-1.500z',bad:'M5 19L19 5M7 5l12 12-2 2L5 7z',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',cl:'M15 6l-6 6 6 6',cr:'M9 6l6 6-6 6',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 3.5a4 4 0 010 7.5M18 14a6 6 0 014 7',send:'M4 12l16-8-6 16-3-7z',spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',at:'M16 12a4 4 0 10-1.2 2.8M16 8v5a2.5 2.5 0 005 0v-1a9 9 0 10-3.5 7.1'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const SVG={
@@ -334,6 +335,7 @@ function detail(p){
   body=`<div class="sec" style="margin-top:20px"><h2>Histórico</h2><span class="sub sm">${L.length} de ${p.h.length} registos</span></div><div class="chips" style="padding-top:0">${HF.map(x=>`<button data-a="hf" data-v="${x[0]}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div><div class="card list">${hist(L)}</div><button class="btn w" data-a="log-open" data-pid="${p.id}">${ic('plus')}Registar cuidado</button>`}
  return `<div class="top"><button class="ib" data-a="back" aria-label="Voltar">${ic('back')}</button><div class="name" style="font-size:17px;text-align:center">${esc(p.n)}</div><div class="row" style="gap:2px"><button class="ib" data-a="plant-edit" data-id="${p.id}" aria-label="Editar planta">${ic('edit')}</button><button class="ib fav ${p.fav?'on':''} ${S.pop?'pop':''}" data-a="fav" data-id="${p.id}" aria-label="Favorita" aria-pressed="${!!p.fav}" style="color:${p.fav?'var(--pr)':'var(--mu)'}">${ic('heart')}</button></div></div>
  <div class="dgrid"><div class="dl">${ph(p,'hero')}<div class="row" style="gap:10px;margin-top:12px"><button class="btn soft grow sm" data-a="photo" data-src="cam" data-for="${p.id}">${ic('cam')}Tirar foto</button><button class="btn ghost grow sm" data-a="photo" data-for="${p.id}">${ic('img')}Galeria</button></div>
+ <button class="btn ai w" data-a="ai-diag" data-id="${p.id}" style="margin-top:10px">${ic('spark')}Diagnóstico com IA</button>
  <div class="card water"><div class="row"><span class="circ ct">${ic('drop')}</span><div class="grow"><div class="sub sm">Próxima rega</div><div class="name big" style="margin:0">${late?'Atrasada '+(-p.days)+' d':p.days===0?'Hoje':'Em '+p.days+' dias'}</div></div><button class="btn sm water" data-a="water" data-id="${p.id}">Regada</button></div><div class="bar" style="margin-top:14px"><i style="width:${prog(p)}%"></i></div><div class="sub sm" style="margin-top:8px">${esc(shName(p))} · ${mlTxt(p)} a cada ${p.freq} dias</div></div></div>
  <div class="dr"><div class="seg tabs">${[['resumo','Resumo'],['rega','Rega'],['cuidados','Cuidados'],['hist','Histórico']].map(x=>`<button data-a="ptab" data-v="${x[0]}" aria-pressed="${t===x[0]}">${x[1]}</button>`).join('')}</div><div class="tb ${S.swap?'swap':''}">${body}</div></div></div>`}
 
@@ -355,11 +357,61 @@ function perfil(){
 const spOpts=(q,sel)=>{q=(q||'').toLowerCase().trim();const h=CT.map(c=>{const ks=Object.keys(SP).filter(k=>SP[k].cat===c&&(!q||SP[k].n.toLowerCase().includes(q))).sort((x,y)=>SP[x].n.localeCompare(SP[y].n));return ks.length?`<optgroup label="${c}">${ks.map(k=>`<option value="${k}" ${k===sel?'selected':''}>${SP[k].n}</option>`).join('')}</optgroup>`:''}).join('');return h||'<option disabled>Sem resultados</option>'};
 const mw=inner=>`<div class="mwrap"><div class="mback" data-a="mx"></div><div class="msheet" role="dialog" aria-modal="true">${inner}</div></div>`;
 const mh=t=>`<div class="row sp" style="margin-bottom:6px"><div class="name big" style="margin:0">${t}</div><button class="ib" data-a="mx" aria-label="Fechar">${ic('x')}</button></div>`;
+/* ---------- IA (Gemini via Firebase AI Logic) ---------- */
+let AIX={photo:null,res:null,err:'',busy:false,run:0,saved:false,tasked:false};
+const aiReset=photo=>{AIX={photo:photo||null,res:null,err:'',busy:false,run:AIX.run+1,saved:false,tasked:false}};
+const pct=c=>Math.round(Math.max(0,Math.min(1,+c||0))*100);
+const clampN=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+const AIST={saudavel:['Saudável','ok'],atencao:['Precisa de atenção','warn'],critico:['Estado crítico','bad'],sem_planta:['Sem planta na foto','warn']};
+const AIGR={baixa:'Ligeiro',media:'Moderado',alta:'Grave'};
+async function aiRun(){
+ const m=S.m;if(!m||m.k!=='ai'||!AIX.photo||AIX.busy)return;
+ const tok=++AIX.run;AIX.busy=true;AIX.err='';AIX.res=null;AIX.saved=AIX.tasked=false;render();
+ try{
+  let r;
+  if(m.mode==='diag'){const p=pl(m.pid);if(!p)throw new Error('planta');const sp=SP[p.sp]||SP.outra;
+   r=await diagnosePlant(AIX.photo,{especie:sp.n,nome:p.n,freq:p.freq,ml:p.ml,diasDesdeRega:diff(p.last,todayS()),notas:p.note||''})}
+  else r=await identifyPlant(AIX.photo,Object.keys(SP).map(k=>({k,n:SP[k].n})));
+  if(tok!==AIX.run)return;AIX.res=r||{};
+ }catch(e){if(tok!==AIX.run)return;console.warn('IA:',e);AIX.err=aiErrorText(e)}
+ AIX.busy=false;if(S.m&&S.m.k==='ai')render();
+}
+function aiModal(m){
+ const diag=m.mode==='diag',p=diag?pl(m.pid):null,r=AIX.res,ul=a=>`<ul class="ul">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ let out='';
+ if(r&&diag){const st=AIST[r.estado]||AIST.atencao,probs=Array.isArray(r.problemas)?r.problemas.filter(x=>x&&x.nome):[],cu=Array.isArray(r.cuidados)?r.cuidados.filter(Boolean):[];
+  out=`<div class="ai-res"><div class="row sp"><span class="ai-st ${st[1]}">${st[0]}</span><span class="sub sm">Confiança ${pct(r.confianca)}%</span></div>
+  ${r.planta_vista?`<div class="sub sm" style="margin-top:8px">Parece: ${esc(r.planta_vista)}</div>`:''}<p style="margin:8px 0 0">${esc(r.resumo||'')}</p>
+  ${probs.length?`<div class="lbl" style="margin-top:14px">Problemas</div><div class="list">${probs.map(x=>`<div class="it"><span class="grow"><div style="font-weight:600">${esc(x.nome)}</div><div class="sub sm">${esc(x.causa||'')}</div></span><span class="chip g-${esc(x.gravidade||'media')}">${AIGR[x.gravidade]||'Moderado'}</span></div>`).join('')}</div>`:''}
+  ${cu.length?`<div class="lbl" style="margin-top:14px">Cuidados a ter</div>${ul(cu)}`:''}
+  ${r.rega?`<div class="lbl" style="margin-top:14px">Rega</div><p class="sub" style="margin:4px 0 0">${esc(r.rega)}</p>`:''}
+  ${r.estado!=='sem_planta'?`<div class="two" style="margin-top:16px"><button class="btn soft" data-a="ai-save" ${AIX.saved?'disabled':''}>${ic('bm')}${AIX.saved?'Guardado':'Guardar no histórico'}</button>${cu.length?`<button class="btn ghost" data-a="ai-tasks" ${AIX.tasked?'disabled':''}>${ic('ok')}${AIX.tasked?'Tarefas criadas':'Criar tarefas'}</button>`:''}</div>`:''}</div>`}
+ else if(r&&!diag){
+  if(r.e_planta===false)out=`<div class="ai-res"><span class="ai-st warn">Sem planta na foto</span><p class="sub" style="margin:8px 0 0">Não encontrei uma planta nesta foto. Experimenta outra, com a planta bem visível.</p></div>`;
+  else{const k=r.chave in SP?r.chave:'outra',alts=(Array.isArray(r.alternativas)?r.alternativas:[]).filter(x=>x&&x.nome&&x.chave in SP&&x.chave!==k).slice(0,3);
+   out=`<div class="ai-res"><div class="row sp"><div class="name big" style="margin:0">${esc(r.nome_comum||'Planta')}</div><span class="sub sm">Confiança ${pct(r.confianca)}%</span></div>
+   ${r.nome_cientifico?`<div class="sub"><i>${esc(r.nome_cientifico)}</i></div>`:''}
+   <div class="sub sm" style="margin-top:10px">Ficha de cuidados: <b>${esc(SP[k].n)}</b>${k==='outra'?' (não está no catálogo: os cuidados vêm da IA)':''}</div>
+   ${r.dica?`<p class="sub" style="margin:10px 0 0">${esc(r.dica)}</p>`:''}
+   <button class="btn w" data-a="ai-use" data-v="${k}" style="margin-top:14px">${ic('plus')}Adicionar esta planta</button>
+   ${alts.length?`<div class="lbl" style="margin-top:14px">Não é esta? Talvez seja:</div><div class="chips" style="padding:6px 0 0">${alts.map(x=>`<button data-a="ai-use" data-v="${x.chave}" data-n="${esc(x.nome)}">${esc(x.nome)}</button>`).join('')}</div>`:''}</div>`}}
+ return mw(`${mh(diag?'Diagnóstico com IA':'Identificar planta')}
+ <p class="sub sm" style="margin:0 0 12px">${diag?esc(p?p.n:'')+' · tira uma foto nítida da planta e das folhas com problemas.':'Tira uma foto da planta inteira, com as folhas bem visíveis.'}</p>
+ <div class="ai-ph ${AIX.busy?'busy':''}">${AIX.photo?`<img src="${AIX.photo}" alt="Foto a analisar">`:`<span>${ic('spark')}</span>`}${AIX.busy?'<i class="scan"></i>':''}</div>
+ <div class="row" style="gap:10px;margin-top:12px"><button class="btn soft grow sm" data-a="ai-pick" data-src="cam" ${AIX.busy?'disabled':''}>${ic('cam')}Tirar foto</button><button class="btn ghost grow sm" data-a="ai-pick" ${AIX.busy?'disabled':''}>${ic('img')}Galeria</button></div>
+ ${AIX.busy?`<p class="sub ai-busy">A analisar com o Gemini…</p>`:''}
+ ${AIX.err?`<div class="ai-err">${esc(AIX.err)}</div>`:''}
+ ${AIX.photo&&!AIX.busy&&!r?`<button class="btn ai w" data-a="ai-run" style="margin-top:12px">${ic('spark')}${AIX.err?'Tentar novamente':diag?'Analisar esta foto':'Identificar'}</button>`:''}
+ ${out}
+ <p class="sub sm ai-note">Resultados gerados por IA (Gemini). Podem conter erros: confirma antes de tomar decisões importantes.</p>`)}
+
 function modalHTML(){
  const m=S.m;if(!m)return'';
  if(m.k==='dlg')return mw(`${mh(esc(m.title||'Confirmar'))}<p class="sub" style="margin:8px 0 18px">${esc(m.msg)}</p><div class="row" style="gap:10px"><button class="btn ghost grow" data-a="mx">Cancelar</button><button class="btn danger grow" data-a="dlg-ok">${esc(m.ok||'Confirmar')}</button></div>`);
- if(m.k==='plant'){const p=m.id?pl(m.id):null,sp0=p?p.sp:'monstera',d=SP[sp0];
+ if(m.k==='ai')return aiModal(m);
+ if(m.k==='plant'){const p=m.id?pl(m.id):null,sp0=p?p.sp:(m.sp||'monstera'),d0=SP[sp0]||SP.outra,ai=!p&&m.ai,d=ai?{n:ai.n||d0.n,ml:sp0==='outra'&&ai.ml!=null?ai.ml:d0.ml,freq:sp0==='outra'&&ai.freq?ai.freq:d0.freq}:d0;
   return mw(`${mh(p?'Editar planta':'Nova planta')}<div class="form" style="margin-top:12px">
+  ${p?'':ai?`<div class="ai-pick">${ai.photo?`<img src="${ai.photo}" alt="">`:''}<div class="grow"><div class="lbl">Identificada pela IA</div><div class="sub sm">${esc(ai.n||'')}${ai.sci?' · <i>'+esc(ai.sci)+'</i>':''}</div></div></div>`:`<button class="btn ai w" data-a="ai-ident">${ic('spark')}Identificar por foto com IA</button>`}
   <div class="field"><span>Espécie / ficha de cuidados</span><input id="f-q" class="fld" type="search" placeholder="Procurar espécie (ex.: monstera, cacto, manjericão)…" autocomplete="off"><select id="f-sp" class="fld spl" size="5" aria-label="Espécie">${spOpts('',sp0)}</select></div>
   <label class="field"><span>Nome</span><input id="f-n" class="fld" maxlength="40" value="${esc(p?p.n:d.n)}"></label>
   <label class="field"><span>Espaço</span><select id="f-sh" class="fld">${S.shelves.map(s=>`<option value="${s.id}" ${(p?p.shelf:(m.shelf||S.shelves[0].id))===s.id?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
@@ -396,7 +448,7 @@ function savePlant(id){
  if(!(fr>=1&&fr<=90)){toast('A frequência deve estar entre 1 e 90 dias');return false}
  if(!(ml>=0&&ml<=2000)){toast('A água deve estar entre 0 e 2000 ml');return false}
  if(id){Object.assign(pl(id),{n,sp,shelf:sh,ml,freq:fr,note})}
- else{let last=($('#f-last')&&$('#f-last').value)||todayS();if(last>todayS())last=todayS();const nid=S.plants.reduce((m,p)=>Math.max(m,+p.id||0),0)+1,p={id:nid,n,sp,shelf:sh,ml,freq:fr,last0:last,note,fav:false,h:[],tasks:[]};S.plants.push(p);addH(p,'note','Planta adicionada','Ficha: '+SP[sp].n);S.plant=nid;S.tab='plantas';S.ptab='resumo';_enter=true}
+ else{let last=($('#f-last')&&$('#f-last').value)||todayS();if(last>todayS())last=todayS();const nid=S.plants.reduce((m,p)=>Math.max(m,+p.id||0),0)+1,p={id:nid,n,sp,shelf:sh,ml,freq:fr,last0:last,note,fav:false,h:[],tasks:[]};S.plants.push(p);addH(p,'note','Planta adicionada','Ficha: '+SP[sp].n);const ai=S.m&&S.m.ai;if(ai){if(ai.photo)S.photos[nid]=ai.photo;if(ai.tip)addH(p,'note','Identificada pela IA',(ai.sci?ai.sci+'. ':'')+ai.tip)}S.plant=nid;S.tab='plantas';S.ptab='resumo';_enter=true}
  S.m=null;toast(id?'Planta atualizada ✓':'Planta adicionada ✓');return true}
 function saveShelf(id){
  const n=$('#s-n').value.trim(),type=$('#s-t').value,d=$('#s-d').value.trim();if(!n){toast('Dá um nome ao espaço');return false}
@@ -858,6 +910,13 @@ document.addEventListener('click',e=>{
  else if(a==='read-save'){if(!saveRead(id))return}
  else if(a==='hdel')S.m={k:'dlg',title:'Apagar registo',msg:'Apagar este registo do histórico?',ok:'Apagar',act:'del-hist',arg:pid+'|'+id};
  else if(a==='task-done'){const p=pl(pid),x=p&&p.tasks.find(y=>y.id===id);if(x){x.done=true;addH(p,'note','Tarefa concluída',x.t);toast('Tarefa concluída ✓')}}
+ else if(a==='ai-diag'){const u=S.photos[+id];aiReset(typeof u==='string'&&u.startsWith('data:image/')?u:null);S.m={k:'ai',mode:'diag',pid:+id}}
+ else if(a==='ai-ident'){aiReset(null);S.m={k:'ai',mode:'ident',shelf:(S.m&&S.m.shelf)||''}}
+ else if(a==='ai-pick'){if(AIX.busy)return;window._for='ai';$(b.dataset.src==='cam'?'#cam':'#file').click();return}
+ else if(a==='ai-run'){aiRun();return}
+ else if(a==='ai-use'){const r=AIX.res||{},k=v in SP?v:'outra';S.m={k:'plant',shelf:(S.m&&S.m.shelf)||'',sp:k,ai:{n:(b.dataset.n||r.nome_comum||SP[k].n).slice(0,40),sci:b.dataset.n?'':(r.nome_cientifico||''),photo:AIX.photo,freq:clampN(r.rega_dias,1,90,7),ml:clampN(r.rega_ml,0,2000,150),tip:b.dataset.n?'':(r.dica||'')}}}
+ else if(a==='ai-save'){const p=S.m&&pl(S.m.pid),r=AIX.res;if(!p||!r||AIX.saved)return;const st=(AIST[r.estado]||AIST.atencao)[0],cu=(r.cuidados||[]).filter(Boolean);addH(p,'note','Diagnóstico IA: '+st,(r.resumo||'')+(cu.length?' Cuidados: '+cu.join('; ')+'.':''));AIX.saved=true;toast('Diagnóstico guardado no histórico ✓')}
+ else if(a==='ai-tasks'){const p=S.m&&pl(S.m.pid),r=AIX.res;if(!p||!r||AIX.tasked)return;const cu=(r.cuidados||[]).filter(Boolean).slice(0,5);p.tasks=(p.tasks||[]).concat(cu.map((t,i)=>({id:'t'+Date.now()+i,t:String(t).slice(0,140),done:false})));AIX.tasked=true;toast(cu.length+(cu.length===1?' tarefa criada':' tarefas criadas')+' ✓')}
  else if(a==='photo'){window._for=b.dataset.for;$(b.dataset.src==='cam'?'#cam':'#file').click();return}
  else if(a==='avatar'){window._for='avatar';$('#file').click();return}
  else if(a==='theme')S.theme=v;
@@ -878,6 +937,7 @@ function takeFile(e){
  const f=e.target.files[0];if(!f)return;const to=window._for,fr=new FileReader();
  fr.onload=()=>{shrink(fr.result,to==='avatar'?256:900,u=>{
   if(to==='post'){if(u.length>780000){toast('A foto é demasiado grande. Experimenta outra.');return}SOC.photo=u;render();return}
+  if(to==='ai'){if(!S.m||S.m.k!=='ai')return;AIX.photo=u;AIX.res=null;AIX.err='';aiRun();return}
   if(to==='avatar'){S.avatar=u;toast('Foto de perfil atualizada')}
   else{S.photos[+to]=u;toast('Foto guardada')}
   render()})};
