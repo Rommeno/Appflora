@@ -2,8 +2,9 @@
 // O SDK é carregado só quando a funcionalidade é usada, para não atrasar a abertura da app.
 import { app } from './firebase.js';
 
-// Modelos a tentar por ordem: se um deixar de existir, passa ao seguinte.
-const MODELS = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+// Modelos a tentar por ordem: se um deixar de existir ou estiver sobrecarregado, passa ao seguinte.
+const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
+const TIMEOUT_MS = 60000;
 let _sdk = null, _ai = null, _model = null;
 
 async function sdk() {
@@ -20,7 +21,13 @@ const blob = dataUrl => {
   return { inlineData: { mimeType: m[1], data: m[2] } };
 };
 
-const isModelMissing = e => /not found|404|is not supported|no longer available|deprecated/i.test(String(e && (e.message || e)));
+// Erros em que vale a pena tentar outro modelo: modelo inexistente/retirado, sobrecarga ou demora.
+const tryNext = e => {
+  const s = String(e && (e.message || e));
+  if (/config not found|app.?check|PERMISSION_DENIED|\[403/i.test(s)) return false;
+  return /\[404|is not found|is not supported|no longer available|deprecated|overloaded|UNAVAILABLE|\[503|\[500|\[429|timeout/i.test(s);
+};
+const withTimeout = p => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout')), TIMEOUT_MS))]);
 
 async function ask(prompt, dataUrl, schemaFor) {
   const S = await sdk();
@@ -33,12 +40,12 @@ async function ask(prompt, dataUrl, schemaFor) {
         model: name,
         generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 },
       });
-      const r = await model.generateContent([prompt, blob(dataUrl)]);
+      const r = await withTimeout(model.generateContent([prompt, blob(dataUrl)]));
       _model = name;
       return JSON.parse(r.response.text());
     } catch (e) {
       last = e;
-      if (!isModelMissing(e)) break;
+      if (!tryNext(e)) break;
     }
   }
   throw last;
@@ -47,8 +54,11 @@ async function ask(prompt, dataUrl, schemaFor) {
 export function aiErrorText(e) {
   const s = String((e && (e.code || '')) + ' ' + (e && e.message || ''));
   if (/bad-image/.test(s)) return 'Não consegui ler a foto. Experimenta outra.';
-  if (/api-not-enabled|firebasevertexai|firebaseml|AI Logic|has not been used|PERMISSION_DENIED|403/i.test(s)) return 'A IA ainda não está ativada no projeto Firebase (AI Logic).';
-  if (/quota|429|RESOURCE_EXHAUSTED/i.test(s)) return 'Limite de pedidos à IA atingido. Tenta daqui a um minuto.';
+  if (/app.?check/i.test(s)) return 'O pedido foi bloqueado pelo App Check do Firebase.';
+  if (/overloaded|UNAVAILABLE|\[503/i.test(s)) return 'O Gemini está sobrecarregado neste momento. Tenta daqui a pouco.';
+  if (/quota|\[429|RESOURCE_EXHAUSTED/i.test(s)) return 'Limite de pedidos à IA atingido. Tenta daqui a um minuto.';
+  if (/timeout/i.test(s)) return 'A IA demorou demasiado a responder. Tenta novamente.';
+  if (/config not found|api-not-enabled|has not been used|PERMISSION_DENIED|\[403/i.test(s)) return 'A IA ainda não está ativada no projeto Firebase (AI Logic).';
   if (/network|fetch|Failed to fetch|offline/i.test(s) || !navigator.onLine) return 'Sem ligação à internet.';
   if (/SAFETY|blocked/i.test(s)) return 'A IA recusou analisar esta foto. Experimenta outra.';
   return 'A análise falhou. Tenta novamente.';
