@@ -19,7 +19,7 @@ if (missingConfig.length) {
   throw new Error(`Configuração Firebase em falta: ${missingConfig.join(', ')}`);
 }
 
-const app = initializeApp(config);
+export const app = initializeApp(config);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
